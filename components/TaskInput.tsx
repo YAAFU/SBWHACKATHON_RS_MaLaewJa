@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Task } from "@/lib/types";
 import { BKK_PLACES } from "@/lib/places";
+import { LocationPicker } from "@/components/LocationPicker";
 
 const PRIORITIES = [["high", "สำคัญมาก"], ["normal", "ปกติ"], ["flex", "ยืดได้"]] as const;
 type Picked = { name: string; lat?: number; lng?: number };
@@ -18,6 +19,7 @@ export function TaskInput({ onAdd }: { onAdd: (t: Task) => void }) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [searching, setSearching] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -65,6 +67,13 @@ export function TaskInput({ onAdd }: { onAdd: (t: Task) => void }) {
             className={`rounded-full border px-2.5 py-1 text-xs ${place.name === k ? "border-[var(--flow-ink)] bg-[var(--flow-ink)] text-white" : "border-neutral-300 text-neutral-500"}`}>{k}</button>
         ))}
       </div>
+
+      {/* pin on map */}
+      <button onClick={() => setPickerOpen(true)}
+        className="flow-press self-start rounded-full border-[1.5px] border-[var(--flow-ink)] px-3 py-1 text-xs font-semibold">📍 ปักหมุดบนแผนที่</button>
+      <LocationPicker open={pickerOpen} onClose={() => setPickerOpen(false)}
+        initial={place.lat != null && place.lng != null ? { lat: place.lat, lng: place.lng } : undefined}
+        onPick={(l) => { setPlace({ name: l.name, lat: l.lat, lng: l.lng }); setPickerOpen(false); }} />
 
       {/* real place search */}
       <div className="relative">

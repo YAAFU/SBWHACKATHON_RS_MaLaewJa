@@ -9,6 +9,27 @@ const BKK_VIEWBOX = "100.30,13.95,100.95,13.50"; // lon,lat top-left → bottom-
 type Hit = { name: string; lat: number; lng: number };
 
 export async function GET(req: NextRequest) {
+  // reverse geocoding: ?lat=..&lng=.. → single place name for a dropped pin
+  const latP = req.nextUrl.searchParams.get("lat");
+  const lngP = req.nextUrl.searchParams.get("lng");
+  if (latP && lngP) {
+    const u = new URL("https://nominatim.openstreetmap.org/reverse");
+    u.searchParams.set("lat", latP);
+    u.searchParams.set("lon", lngP);
+    u.searchParams.set("format", "jsonv2");
+    u.searchParams.set("accept-language", "th");
+    try {
+      const r = await fetch(u, { headers: { "User-Agent": "Flow-HacKaTech/1.0 (flow city planner demo)" } });
+      if (!r.ok) return NextResponse.json({ name: "หมุดที่ปัก", lat: +latP, lng: +lngP });
+      const d = (await r.json()) as { name?: string; display_name?: string; address?: Record<string, string> };
+      const a = d.address ?? {};
+      const name = d.name || a.road || a.suburb || a.neighbourhood || a.quarter || d.display_name?.split(",")[0] || "หมุดที่ปัก";
+      return NextResponse.json({ name, lat: +latP, lng: +lngP });
+    } catch {
+      return NextResponse.json({ name: "หมุดที่ปัก", lat: +latP, lng: +lngP });
+    }
+  }
+
   const q = req.nextUrl.searchParams.get("q")?.trim();
   if (!q || q.length < 2) return NextResponse.json([] as Hit[]);
   const url = new URL("https://nominatim.openstreetmap.org/search");

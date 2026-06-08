@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { client, MODEL, extractJson } from "@/lib/claude";
-import { PlanResultSchema, TaskSchema } from "@/lib/types";
+import { PlanResultSchema, TaskSchema, type Task } from "@/lib/types";
 import { FALLBACK_PLAN } from "@/lib/fixtures";
+import { durationTable } from "@/lib/osrm";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -14,10 +15,23 @@ const SYSTEM = `คุณคือ Flow ผู้ช่วยวางแผน�
 ระบุจุดเสี่ยงเครียด, controlScore (0-100 ความรู้สึกคุมได้), freeTimeMin, summary + tip ภาษาไทยแบบเป็นกันเอง
 ตอบกลับเป็น JSON เท่านั้น ตาม schema ที่กำหนด ห้ามมีข้อความอื่นนอก JSON`;
 
-function userPrompt(tasks: unknown) {
+function userPrompt(tasks: Task[], travelBlock: string) {
   return `งานวันนี้ (JSON): ${JSON.stringify(tasks)}
-
+${travelBlock}
 จัดตารางทั้ง 2 แผน (A=เร็วสุด, B=เครียดน้อยสุด) พร้อมจุดเสี่ยง คะแนนคุมเวลา สรุป และทิป`;
+}
+
+// Build a real driving-time matrix (minutes, OSRM + Bangkok traffic factor)
+// between the tasks' marked locations so Claude plans with true travel times.
+async function travelMatrix(tasks: Task[]): Promise<string> {
+  const located = tasks.filter((t) => t.lat != null && t.lng != null);
+  if (located.length < 2) return "";
+  const { durations } = await durationTable(located.map((t) => ({ lat: t.lat!, lng: t.lng! })));
+  const labels = located.map((t, i) => `[${i}] ${t.title} @ ${t.place}`);
+  const rows = located.map((_, i) =>
+    located.map((_, j) => `${i}->${j}:${durations[i]?.[j] ?? "?"}น`).join("  "),
+  );
+  return `\nเวลาเดินทางขับรถจริง (นาที รวมรถติด กทม.) ระหว่างสถานที่:\n${labels.join("\n")}\nเมทริกซ์:\n${rows.join("\n")}\nใช้ตัวเลขนี้เป็น travelFromPrevMin ตามลำดับที่จัด ห้ามเดาเอง\n`;
 }
 
 // JSON Schema for structured outputs — forces the API to return valid,
@@ -69,13 +83,14 @@ export async function POST(req: NextRequest) {
   const tasks = z.array(TaskSchema).safeParse(body?.tasks);
   if (!tasks.success) return NextResponse.json({ error: "invalid tasks" }, { status: 400 });
   try {
+    const travelBlock = await travelMatrix(tasks.data);
     const msg = await client().messages.create({
       model: MODEL,
       max_tokens: 8000,
       system: SYSTEM,
       // structured outputs: guaranteed-valid JSON matching PLAN_SCHEMA
       output_config: { format: { type: "json_schema", schema: PLAN_SCHEMA } },
-      messages: [{ role: "user", content: userPrompt(tasks.data) }],
+      messages: [{ role: "user", content: userPrompt(tasks.data, travelBlock) }],
     });
     const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     if (msg.stop_reason === "max_tokens") console.error("[plan] response hit max_tokens (truncated JSON)");
