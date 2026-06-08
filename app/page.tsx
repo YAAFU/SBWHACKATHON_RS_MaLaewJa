@@ -54,7 +54,7 @@ export default function Home() {
           <TaskList tasks={tasks} onRemove={(id)=>setTasks(tasks.filter(t=>t.id!==id))} />
           <TaskInput onAdd={(t)=>setTasks([...tasks, t])} />
           <button data-tour="generate" onClick={generate} disabled={loading || !tasks.length}
-            className="mt-auto rounded-2xl bg-[var(--flow-ink)] py-4 text-center text-base font-semibold text-white disabled:opacity-40">
+            className="flow-press mt-auto rounded-2xl bg-[var(--flow-ink)] py-4 text-center text-base font-semibold text-white disabled:opacity-40">
             {loading ? "กำลังวางแผน..." : <>วางแผนวันให้ฉัน <span className="font-grotesk text-[var(--flow-lime)]">→</span></>}
           </button>
         </section>
@@ -62,18 +62,18 @@ export default function Home() {
 
       {tab === "plan" && <PlanPanel plan={plan} />}
       {tab === "map" && (
-        <section className="mt-4 flex flex-col gap-3" data-tour="map">
+        <section className="mt-4 flex flex-col gap-3 flow-rise" data-tour="map">
           <div className="text-[10px] uppercase tracking-widest text-neutral-400">route วันนี้</div>
           {plan ? <><FlowMap items={plan.plans.B} /><ScoreCard plan={plan} /></> : <div className="text-sm text-neutral-400">วางแผนก่อนเพื่อดู route</div>}
         </section>
       )}
       {tab === "month" && (
-        <section className="mt-4 flex flex-col gap-3" data-tour="month">
+        <section className="mt-4 flex flex-col gap-3 flow-rise" data-tour="month">
           <h2 className="text-xl font-bold">มิถุนายน <span className="font-grotesk">2569</span></h2>
           <MonthGrid year={2026} month={5} load={monthLoad} selected={pickedDay ?? undefined}
             onPick={(d)=>setPickedDay(d)} />
           {pickedDay && <div className="rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-sm">วันที่ <span className="font-grotesk">{pickedDay}</span>: {monthLoad[pickedDay] ? "มีงานอยู่" : "ว่าง"}</div>}
-          <button data-tour="slot" onClick={()=>setSlotOpen(true)} className="rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
+          <button data-tour="slot" onClick={()=>setSlotOpen(true)} className="flow-press rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
             + มีงานใหม่ <span className="font-grotesk text-[var(--flow-lime)]">→</span>
           </button>
         </section>
@@ -96,20 +96,20 @@ function PlanPanel({ plan }: { plan: PlanResult | null }) {
   const isFallback = !!(plan as unknown as { _fallback?: boolean })?._fallback;
   return (
     <section className="mt-4 flex flex-col gap-3" data-tour="plan">
-      {isFallback && <div className="text-[10px] text-neutral-400">โหมดสาธิต (offline)</div>}
-      <div className="flex items-center justify-between">
+      {isFallback && <div className="flow-fade text-[10px] text-neutral-400">โหมดสาธิต (offline)</div>}
+      <div className="flow-pop flex items-center justify-between">
         <span className="rounded-full bg-[var(--flow-lime)] px-3 py-1 text-xs font-semibold">คุมได้ <span className="font-grotesk">{plan.controlScore}%</span></span>
       </div>
-      <div className="flex rounded-full border-[1.5px] border-[var(--flow-ink)] p-1 text-xs font-semibold" data-tour="ab">
+      <div className="flow-rise flex rounded-full border-[1.5px] border-[var(--flow-ink)] p-1 text-xs font-semibold" style={{ animationDelay: "60ms" }} data-tour="ab">
         {(["B", "A"] as const).map(v => (
-          <button key={v} onClick={() => setVariant(v)} className={`flex-1 rounded-full py-1.5 ${variant === v ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>
+          <button key={v} onClick={() => setVariant(v)} className={`flex-1 rounded-full py-1.5 transition-colors ${variant === v ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>
             {v === "B" ? "เครียดน้อยสุด" : "เร็วสุด"}
           </button>
         ))}
       </div>
       <Timeline items={plan.plans[variant]} riskPoints={plan.riskPoints} />
-      <ScoreCard plan={plan} />
-      <p className="text-xs leading-relaxed text-neutral-600">{plan.summary}</p>
+      <div className="flow-rise" style={{ animationDelay: "240ms" }}><ScoreCard plan={plan} /></div>
+      <p className="flow-fade text-xs leading-relaxed text-neutral-600" style={{ animationDelay: "320ms" }}>{plan.summary}</p>
     </section>
   );
 }

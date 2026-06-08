@@ -2,10 +2,12 @@
 import type { PlanResult, ScheduleItem } from "@/lib/types";
 
 export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoints: PlanResult["riskPoints"] }) {
+  // remount when the schedule changes (e.g. A/B toggle) so the reveal replays
+  const replayKey = items.map((it) => it.start + it.end).join("|");
   return (
-    <div className="flex flex-col">
+    <div key={replayKey} className="flex flex-col">
       {items.map((it, i) => (
-        <div key={it.taskId + i}>
+        <div key={it.taskId + i} className="flow-rise" style={{ animationDelay: `${i * 90}ms` }}>
           {it.travelFromPrevMin > 0 && (
             <div className="flex items-center gap-1.5 py-1.5 pl-1.5 text-[10.5px] text-neutral-500">
               <span className="inline-block h-3.5 w-0.5 bg-[repeating-linear-gradient(#ccc_0_3px,transparent_3px_6px)]" />
@@ -22,7 +24,7 @@ export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoi
         </div>
       ))}
       {riskPoints.map((r, i) => (
-        <div key={i} className="grid grid-cols-[46px_1fr] gap-2.5">
+        <div key={i} className="grid grid-cols-[46px_1fr] gap-2.5 flow-rise" style={{ animationDelay: `${(items.length + i) * 90}ms` }}>
           <div className="font-grotesk pt-2.5 text-xs font-semibold">!</div>
           <div className="mb-2 rounded-xl border-[1.5px] border-[var(--flow-ink)] bg-[var(--flow-ink)] px-3 py-2.5 text-white">
             <div className="text-sm font-semibold">⚠️ จุดเสี่ยงเครียด · <span className="font-grotesk">{r.time}</span></div>
