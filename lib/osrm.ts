@@ -15,8 +15,8 @@ export type RouteResult = {
   fallback: boolean;
 };
 
-// duration matrix (minutes) between every pair — one OSRM "table" call.
-// Never throws — falls back to haversine estimates.
+// duration matrix (minutes) between every pair - one OSRM "table" call.
+// Never throws - falls back to haversine estimates.
 export async function durationTable(pts: Pt[]): Promise<{ durations: number[][]; fallback: boolean }> {
   try {
     const url = `${OSRM}/table/v1/driving/${coordStr(pts)}?annotations=duration`;
@@ -39,7 +39,7 @@ export async function durationTable(pts: Pt[]): Promise<{ durations: number[][];
 }
 
 // real road geometry + per-leg duration/distance for an ordered route.
-// Never throws — falls back to straight lines + haversine.
+// Never throws - falls back to straight lines + haversine.
 export async function roadRoute(pts: Pt[]): Promise<RouteResult> {
   try {
     const url = `${OSRM}/route/v1/driving/${coordStr(pts)}?overview=full&geometries=geojson&annotations=duration,distance`;

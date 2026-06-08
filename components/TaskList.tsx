@@ -16,7 +16,7 @@ export function TaskList({ tasks, onRemove, onEdit, editingId }:
               <span className="shrink-0 text-[10px] text-neutral-400">{t.place}</span>
             </button>
             <span className="flex shrink-0 items-center gap-2 text-xs text-[var(--flow-muted)]">
-              <span className="font-grotesk">{t.fixedTime ?? t.deadline ?? "—"}</span>
+              <span className="font-grotesk">{t.fixedTime ?? t.deadline ?? "-"}</span>
               <span className="font-grotesk">{t.durationMin}m</span>
               <button aria-label="edit" onClick={() => onEdit?.(t.id)} className="text-[var(--flow-muted)] hover:text-[var(--flow-ink)]"><Pencil size={14} /></button>
               <button aria-label="remove" onClick={() => onRemove(t.id)} className="text-[var(--flow-muted)] hover:text-[var(--flow-ink)]"><X size={15} /></button>
@@ -24,7 +24,7 @@ export function TaskList({ tasks, onRemove, onEdit, editingId }:
           </div>
           {t.needsReview && (
             <button onClick={() => onEdit?.(t.id)} className="mt-1 flex items-center gap-1 text-left text-[11px] font-medium text-amber-600">
-              <AlertCircle size={12} /> ต้องเช็ก: {t.note || "ข้อมูลไม่ครบ"} — แตะเพื่อแก้
+              <AlertCircle size={12} /> ต้องเช็ก: {t.note || "ข้อมูลไม่ครบ"} - แตะเพื่อแก้
             </button>
           )}
         </div>

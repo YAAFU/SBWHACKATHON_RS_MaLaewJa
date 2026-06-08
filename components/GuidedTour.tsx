@@ -12,11 +12,11 @@ export function startTour() {
     prevBtnText: "ย้อน",
     doneBtnText: "เริ่มเล่นเลย",
     steps: [
-      { element: "[data-tour=input]", popover: { title: "①ใส่งานของวันนี้", description: "พิมพ์งาน สถานที่ เวลา ความสำคัญ — ใส่ชีวิตจริงเข้าไปได้เลย" } },
+      { element: "[data-tour=input]", popover: { title: "①ใส่งานของวันนี้", description: "พิมพ์งาน สถานที่ เวลา ความสำคัญ - ใส่ชีวิตจริงเข้าไปได้เลย" } },
       { element: "[data-tour=generate]", popover: { title: "②ให้ AI วางแผน", description: "Flow จะจัดตาราง + เวลาเดินทาง + buffer ให้อัตโนมัติ" } },
-      { element: "[data-tour=nav-plan]", popover: { title: "③ดูแผน + เลือกสไตล์", description: "แท็บ \"แผน\" — ไทม์ไลน์ทั้งวัน เลือกได้ระหว่างเร็วสุด หรือ เครียดน้อยสุด" } },
-      { element: "[data-tour=nav-map]", popover: { title: "④ดู route", description: "แท็บ \"แผนที่\" — เห็นเส้นทางเดินทางทั้งวันบนแผนที่" } },
-      { element: "[data-tour=nav-month]", popover: { title: "⑤ทั้งเดือน + งานใหม่", description: "แท็บ \"เดือน\" — งานใหม่เข้ามา? Flow หาช่องลงให้ที่เครียดน้อยสุด" } },
+      { element: "[data-tour=nav-plan]", popover: { title: "③ดูแผน + เลือกสไตล์", description: "แท็บ \"แผน\" - ไทม์ไลน์ทั้งวัน เลือกได้ระหว่างเร็วสุด หรือ เครียดน้อยสุด" } },
+      { element: "[data-tour=nav-map]", popover: { title: "④ดู route", description: "แท็บ \"แผนที่\" - เห็นเส้นทางเดินทางทั้งวันบนแผนที่" } },
+      { element: "[data-tour=nav-month]", popover: { title: "⑤ทั้งเดือน + งานใหม่", description: "แท็บ \"เดือน\" - งานใหม่เข้ามา? Flow หาช่องลงให้ที่เครียดน้อยสุด" } },
     ],
   });
   d.drive();
@@ -48,7 +48,7 @@ export function GuidedTour() {
         <div className="flow-pop rounded-2xl border-[1.5px] border-[var(--flow-ink)] bg-white p-5 shadow-[0_12px_40px_rgba(0,0,0,.18)]">
           <div className="font-grotesk text-2xl font-bold tracking-tight">flow<span className="text-[var(--flow-lime)]">_</span></div>
           <h2 className="mt-2 text-lg font-bold leading-tight">ดูทัวร์สั้น ๆ ก่อนเริ่มมั้ย?</h2>
-          <p className="mt-1 text-sm text-neutral-600">พา 5 สเต็ป รู้จัก Flow ใน 20 วินาที — ใส่งาน → ให้ AI วางแผน → ดูเส้นทาง → ทั้งเดือน</p>
+          <p className="mt-1 text-sm text-neutral-600">พา 5 สเต็ป รู้จัก Flow ใน 20 วินาที - ใส่งาน → ให้ AI วางแผน → ดูเส้นทาง → ทั้งเดือน</p>
 
           <label className="mt-3 flex items-center gap-2 text-xs text-neutral-500">
             <input type="checkbox" checked={dontShow} onChange={(e) => setDontShow(e.target.checked)}

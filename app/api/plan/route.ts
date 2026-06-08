@@ -14,7 +14,7 @@ const SYSTEM = `คุณคือ Flow ผู้ช่วยวางแผน�
 สร้าง 2 แผน:
 - A = เร็วสุด (กระชับ ทำเสร็จไว เว้น buffer น้อย) → controlScore ต่ำกว่า, riskScore สูงกว่า, จุดเสี่ยงมักมากกว่า
 - B = เครียดน้อยสุด (เว้น buffer มากขึ้น เลี่ยงช่วงแน่น) → controlScore สูงกว่า, riskScore ต่ำกว่า, จุดเสี่ยงน้อยกว่า
-แต่ละแผนมี controlScore (0-100 ความรู้สึกคุมได้) freeTimeMin riskScore (0-100) และ riskPoints ของตัวเอง — B ต้อง controlScore สูงกว่า A เสมอ (สะท้อนว่าผ่อนคลายกว่า)
+แต่ละแผนมี controlScore (0-100 ความรู้สึกคุมได้) freeTimeMin riskScore (0-100) และ riskPoints ของตัวเอง - B ต้อง controlScore สูงกว่า A เสมอ (สะท้อนว่าผ่อนคลายกว่า)
 summary + tip เป็นภาพรวมเปรียบเทียบ 2 แผน ภาษาไทยเป็นกันเอง
 ตอบกลับเป็น JSON เท่านั้น ตาม schema ที่กำหนด ห้ามมีข้อความอื่นนอก JSON`;
 
@@ -37,7 +37,7 @@ async function travelMatrix(tasks: Task[]): Promise<string> {
   return `\nเวลาเดินทางขับรถจริง (นาที รวมรถติด กทม.) ระหว่างสถานที่:\n${labels.join("\n")}\nเมทริกซ์:\n${rows.join("\n")}\nใช้ตัวเลขนี้เป็น travelFromPrevMin ตามลำดับที่จัด ห้ามเดาเอง\n`;
 }
 
-// JSON Schema for structured outputs — forces the API to return valid,
+// JSON Schema for structured outputs - forces the API to return valid,
 // schema-conformant JSON so the model can never produce malformed JSON
 // (e.g. unescaped quotes inside Thai strings, which broke text parsing before).
 const SCHED = {
@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
     const parsed = PlanResultSchema.parse(extractJson(text));
     return NextResponse.json(parsed);
   } catch (e) {
-    // demo must survive: fall back to fixture — but log WHY so we can fix it
+    // demo must survive: fall back to fixture - but log WHY so we can fix it
     console.error("[plan] falling back:", e instanceof Error ? e.message : e);
     return NextResponse.json({ ...FALLBACK_PLAN, _fallback: true });
   }

@@ -1,6 +1,6 @@
 import { MapPin, Search, Pencil, X, Plus, ArrowRight, ArrowUpRight, Lightbulb, AlertTriangle, CalendarDays, CalendarRange, ListTodo, Map, Sparkles, RefreshCw } from "lucide-react";
 
-export const metadata = { title: "Flow — Design System (CI)" };
+export const metadata = { title: "Flow - Design System (CI)" };
 
 function Swatch({ name, hex, use, dark }: { name: string; hex: string; use: string; dark?: boolean }) {
   return (
@@ -51,7 +51,7 @@ export default function CIPage() {
           </div>
           <ul className="mt-3 space-y-1 text-xs text-neutral-600">
             <li>• ตัวพิมพ์เล็กทั้งหมด · ฟอนต์ <b>Space Grotesk Bold</b> · letter-spacing แน่น (-0.5px)</li>
-            <li>• เครื่องหมาย <b>_</b> (underscore) สี lime เสมอ — เป็นสัญลักษณ์ &quot;เคอร์เซอร์/พร้อมรับ input&quot;</li>
+            <li>• เครื่องหมาย <b>_</b> (underscore) สี lime เสมอ - เป็นสัญลักษณ์ &quot;เคอร์เซอร์/พร้อมรับ input&quot;</li>
             <li>• บนพื้นขาวใช้ underscore เขียวเข้ม <span className="font-grotesk">#9CC400</span> เพื่อให้อ่านออก · บนพื้นดำใช้ lime <span className="font-grotesk">#D6FF3F</span></li>
           </ul>
         </Section>
@@ -95,7 +95,7 @@ export default function CIPage() {
             </div>
           </div>
           <div className="mt-3 rounded-xl border-[1.5px] border-amber-400 bg-amber-50 p-3 text-xs font-medium text-amber-700">
-            กฎเหล็ก: <b>ข้อความไทยใช้ MiSans Thai เสมอ</b> — Space Grotesk ใช้เฉพาะอักษรละติน ตัวเลข เวลา % และลูกศรเท่านั้น ห้ามเรนเดอร์อักษรไทยด้วย Space Grotesk
+            กฎเหล็ก: <b>ข้อความไทยใช้ MiSans Thai เสมอ</b> - Space Grotesk ใช้เฉพาะอักษรละติน ตัวเลข เวลา % และลูกศรเท่านั้น ห้ามเรนเดอร์อักษรไทยด้วย Space Grotesk
           </div>
           {/* scale */}
           <div className="mt-4 flex flex-col gap-1 rounded-2xl border-[1.5px] border-[var(--flow-ink)] p-5">
@@ -122,9 +122,9 @@ export default function CIPage() {
             <div className="rounded-2xl border-[1.5px] border-[var(--flow-ink)] p-5 text-sm">
               <div className="font-semibold">Motion</div>
               <ul className="mt-2 space-y-1 text-xs text-neutral-600">
-                <li>• <b>rise</b> — fade + slide ขึ้น (เผยทีละ item, stagger 60–90ms)</li>
-                <li>• <b>pop</b> — scale เด้งเข้า (badge/score)</li>
-                <li>• <b>bar grow</b> — แถบคะแนนวิ่งจาก 0 (ease 1s)</li>
+                <li>• <b>rise</b> - fade + slide ขึ้น (เผยทีละ item, stagger 60–90ms)</li>
+                <li>• <b>pop</b> - scale เด้งเข้า (badge/score)</li>
+                <li>• <b>bar grow</b> - แถบคะแนนวิ่งจาก 0 (ease 1s)</li>
                 <li>• ปุ่มกด <b>press</b> ยุบ scale 0.97 · easing <span className="font-grotesk">cubic-bezier(.22,1,.36,1)</span></li>
               </ul>
             </div>
@@ -196,7 +196,7 @@ export default function CIPage() {
       </div>
 
       <footer className="mt-12 border-t-[1.5px] border-[var(--flow-ink)] pt-4 text-xs text-neutral-400">
-        Flow · ทีม CAIRO · HacKaTech 2569 — <span className="font-grotesk">/ci</span>
+        Flow · ทีม CAIRO · HacKaTech 2569 - <span className="font-grotesk">/ci</span>
       </footer>
     </main>
   );

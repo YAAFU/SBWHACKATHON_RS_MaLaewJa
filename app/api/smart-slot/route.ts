@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const newTask = body?.newTask; const monthLoad = body?.monthLoad ?? {};
   if (!newTask?.title || !newTask?.durationMin) return NextResponse.json({ error: "invalid" }, { status: 400 });
-  const system = `คุณคือ Flow ช่วยหาช่องเวลาลงงานใหม่ในเดือน มิ.ย. 2026 โดยเลี่ยงวันที่แน่นอยู่แล้ว เลือกวันที่ผู้ใช้จะเครียดน้อยสุดและคุมเวลาได้ดีสุด พิจารณาความสำคัญ (priority) และสถานที่ของงานด้วย — งานสำคัญควรได้ช่วงเวลาสมองสด, งานที่ยืดได้ลงวันที่ว่างกว่า`;
+  const system = `คุณคือ Flow ช่วยหาช่องเวลาลงงานใหม่ในเดือน มิ.ย. 2026 โดยเลี่ยงวันที่แน่นอยู่แล้ว เลือกวันที่ผู้ใช้จะเครียดน้อยสุดและคุมเวลาได้ดีสุด พิจารณาความสำคัญ (priority) และสถานที่ของงานด้วย - งานสำคัญควรได้ช่วงเวลาสมองสด, งานที่ยืดได้ลงวันที่ว่างกว่า`;
   const prompt = `งานใหม่: ${JSON.stringify(newTask)} (มี title, durationMin, place, priority)
 ภาระต่อวัน (วันที่→0..1 ยิ่งสูงยิ่งแน่น): ${JSON.stringify(monthLoad)}
 แนะนำ 2-3 ช่องเวลาที่เหมาะที่สุด พร้อมเหตุผลที่อ้างอิงความสำคัญ/สถานที่

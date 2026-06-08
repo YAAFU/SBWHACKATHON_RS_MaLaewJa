@@ -69,7 +69,7 @@ export function TaskInput({ onAdd, editing, onSave, onCancel }:
     <div className={`flex flex-col gap-3 rounded-2xl border-[1.5px] p-4 ${editing ? "border-[var(--flow-lime)] bg-[#fbffe9]" : "border-[var(--flow-ink)]"}`}>
       {editing && <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">กำลังแก้ไขงาน</div>}
 
-      {/* title — the focal field */}
+      {/* title - the focal field */}
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="งานอะไร?"
         onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
         className="w-full border-b-2 border-[var(--flow-ink)] bg-transparent pb-1.5 text-lg font-semibold outline-none placeholder:font-normal placeholder:text-neutral-300" />

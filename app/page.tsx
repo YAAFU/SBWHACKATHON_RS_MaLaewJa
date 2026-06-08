@@ -45,7 +45,7 @@ export default function Home() {
   const [inputMode, setInputMode] = useState<"list" | "text">("list");
   const [plannedSig, setPlannedSig] = useState<string>("");
 
-  // persist per-browser (no DB needed for the demo — each person's device keeps their own tasks)
+  // persist per-browser (no DB needed for the demo - each person's device keeps their own tasks)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORE_KEY);
@@ -152,7 +152,7 @@ export default function Home() {
             <>
               {needsReviewCount > 0 && (
                 <div className="rounded-xl border-[1.5px] border-amber-400 bg-amber-50 p-2.5 text-xs font-medium text-amber-700">
-                  มี <span className="font-grotesk">{needsReviewCount}</span> งานที่ AI ไม่ชัด — แตะแถวสีเหลืองเพื่อแก้ก่อนวางแผน
+                  มี <span className="font-grotesk">{needsReviewCount}</span> งานที่ AI ไม่ชัด - แตะแถวสีเหลืองเพื่อแก้ก่อนวางแผน
                 </div>
               )}
               <TaskList tasks={tasks} editingId={editingId} onEdit={(id) => setEditingId(id)}
@@ -162,7 +162,7 @@ export default function Home() {
                 onSave={(t) => { setTasks(tasks.map((x) => (x.id === t.id ? t : x))); setEditingId(null); }}
                 onCancel={() => setEditingId(null)} />
 
-              {/* small optional examples — always available, subtle */}
+              {/* small optional examples - always available, subtle */}
               <div className="flex flex-col gap-1.5">
                 <div className="text-[11px] text-neutral-400">{tasks.length ? "เริ่มใหม่ด้วยตัวอย่าง:" : "ไม่รู้จะเริ่มยังไง? ลองตัวอย่าง:"}</div>
                 <div className="flex flex-wrap gap-1.5">
@@ -177,7 +177,7 @@ export default function Home() {
 
           {stale && (
             <button onClick={generate} className="flow-press flex items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-[var(--flow-ink)] py-2 text-xs font-semibold">
-              <RefreshCw size={13} /> งานเปลี่ยนจากแผนล่าสุด — วางแผนใหม่
+              <RefreshCw size={13} /> งานเปลี่ยนจากแผนล่าสุด - วางแผนใหม่
             </button>
           )}
 
@@ -252,7 +252,7 @@ function PlanPanel({ plan, stale, onRegenerate }: { plan: PlanResult | null; sta
     <section className="mt-4 flex flex-col gap-3" data-tour="plan">
       {stale && (
         <button onClick={onRegenerate} className="flow-press flex items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-amber-400 bg-amber-50 py-2 text-xs font-semibold text-amber-700">
-          <RefreshCw size={13} /> งานเปลี่ยนไปแล้ว — แผนนี้อาจไม่ตรง แตะเพื่อวางแผนใหม่
+          <RefreshCw size={13} /> งานเปลี่ยนไปแล้ว - แผนนี้อาจไม่ตรง แตะเพื่อวางแผนใหม่
         </button>
       )}
       {isFallback && <div className="flow-fade text-[10px] text-neutral-400">โหมดสาธิต (offline)</div>}

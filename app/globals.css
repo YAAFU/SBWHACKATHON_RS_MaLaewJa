@@ -39,7 +39,7 @@ button, .flow-press { transition: transform .12s ease; }
   .flow-bar { transition: none; }
 }
 
-/* guided tour (driver.js) — match Flow CI: MiSans Thai + ink/lime */
+/* guided tour (driver.js) - match Flow CI: MiSans Thai + ink/lime */
 .driver-popover { font-family: 'MiSans Thai', sans-serif !important; border-radius: 14px !important; border: 1.5px solid var(--flow-ink) !important; }
 .driver-popover-title { font-family: 'MiSans Thai', sans-serif !important; font-weight: 700 !important; }
 .driver-popover-description { font-family: 'MiSans Thai', sans-serif !important; }
