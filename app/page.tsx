@@ -4,6 +4,8 @@ import type { Task, PlanResult } from "@/lib/types";
 import { DEMO_TASKS } from "@/lib/fixtures";
 import { TaskInput } from "@/components/TaskInput";
 import { TaskList } from "@/components/TaskList";
+import { Timeline } from "@/components/Timeline";
+import { ScoreCard } from "@/components/ScoreCard";
 
 type Tab = "input" | "plan" | "map" | "month";
 
@@ -52,6 +54,23 @@ export default function Home() {
 }
 
 function PlanPanel({ plan }: { plan: PlanResult | null }) {
+  const [variant, setVariant] = useState<"A" | "B">("B");
   if (!plan) return <div className="mt-6 text-sm text-neutral-400">ยังไม่มีแผน กดวางแผนก่อน</div>;
-  return <pre className="mt-4 overflow-auto text-[10px]">{JSON.stringify(plan, null, 2)}</pre>; // replaced in Task 7
+  return (
+    <section className="mt-4 flex flex-col gap-3" data-tour="plan">
+      <div className="flex items-center justify-between">
+        <span className="rounded-full bg-[var(--flow-lime)] px-3 py-1 text-xs font-semibold">คุมได้ <span className="font-grotesk">{plan.controlScore}%</span></span>
+      </div>
+      <div className="flex rounded-full border-[1.5px] border-[var(--flow-ink)] p-1 text-xs font-semibold" data-tour="ab">
+        {(["B", "A"] as const).map(v => (
+          <button key={v} onClick={() => setVariant(v)} className={`flex-1 rounded-full py-1.5 ${variant === v ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>
+            {v === "B" ? "เครียดน้อยสุด" : "เร็วสุด"}
+          </button>
+        ))}
+      </div>
+      <Timeline items={plan.plans[variant]} riskPoints={plan.riskPoints} />
+      <ScoreCard plan={plan} />
+      <p className="text-xs leading-relaxed text-neutral-600">{plan.summary}</p>
+    </section>
+  );
 }
