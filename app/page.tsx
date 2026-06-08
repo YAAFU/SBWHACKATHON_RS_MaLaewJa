@@ -7,6 +7,7 @@ import { TaskList } from "@/components/TaskList";
 import { Timeline } from "@/components/Timeline";
 import { ScoreCard } from "@/components/ScoreCard";
 import { FlowMap } from "@/components/FlowMap";
+import { MonthGrid } from "@/components/MonthGrid";
 
 type Tab = "input" | "plan" | "map" | "month";
 
@@ -15,6 +16,9 @@ export default function Home() {
   const [plan, setPlan] = useState<PlanResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<Tab>("input");
+  const [pickedDay, setPickedDay] = useState<number | null>(null);
+  const [slotOpen, setSlotOpen] = useState(false);
+  const monthLoad = { 9: 0.8, 10: 0.3, 11: 0.6, 12: 0.2, 16: 0.9, 18: 0.5 } as Record<number, number>;
 
   async function generate() {
     setLoading(true);
@@ -48,7 +52,18 @@ export default function Home() {
           {plan ? <><FlowMap items={plan.plans.B} /><ScoreCard plan={plan} /></> : <div className="text-sm text-neutral-400">วางแผนก่อนเพื่อดู route</div>}
         </section>
       )}
-      {tab === "month" && <div className="mt-6 text-sm text-neutral-400">month…</div>}
+      {tab === "month" && (
+        <section className="mt-4 flex flex-col gap-3" data-tour="month">
+          <h2 className="text-xl font-bold">มิถุนายน <span className="font-grotesk">2569</span></h2>
+          <MonthGrid year={2026} month={5} load={monthLoad} selected={pickedDay ?? undefined}
+            onPick={(d)=>setPickedDay(d)} />
+          {pickedDay && <div className="rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-sm">วันที่ <span className="font-grotesk">{pickedDay}</span>: {monthLoad[pickedDay] ? "มีงานอยู่" : "ว่าง"}</div>}
+          {slotOpen && null}
+          <button data-tour="slot" onClick={()=>setSlotOpen(true)} className="rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
+            + มีงานใหม่ <span className="font-grotesk text-[var(--flow-lime)]">→</span>
+          </button>
+        </section>
+      )}
 
       <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[420px] justify-around border-t border-neutral-200 bg-white py-3 text-xs">
         {([["input","งาน"],["plan","แผน"],["map","แผนที่"],["month","เดือน"]] as [Tab,string][]).map(([k,l])=>(
