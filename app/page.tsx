@@ -24,8 +24,13 @@ export default function Home() {
 
   async function generate() {
     setLoading(true);
-    const r = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tasks }) });
-    setPlan(await r.json()); setLoading(false); setTab("plan");
+    try {
+      const r = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tasks }) });
+      setPlan(await r.json());
+      setTab("plan");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -83,8 +88,10 @@ export default function Home() {
 function PlanPanel({ plan }: { plan: PlanResult | null }) {
   const [variant, setVariant] = useState<"A" | "B">("B");
   if (!plan) return <div className="mt-6 text-sm text-neutral-400">ยังไม่มีแผน กดวางแผนก่อน</div>;
+  const isFallback = !!(plan as unknown as { _fallback?: boolean })?._fallback;
   return (
     <section className="mt-4 flex flex-col gap-3" data-tour="plan">
+      {isFallback && <div className="text-[10px] text-neutral-400">โหมดสาธิต (offline)</div>}
       <div className="flex items-center justify-between">
         <span className="rounded-full bg-[var(--flow-lime)] px-3 py-1 text-xs font-semibold">คุมได้ <span className="font-grotesk">{plan.controlScore}%</span></span>
       </div>

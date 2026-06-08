@@ -18,7 +18,7 @@ export function TaskInput({ onAdd }: { onAdd: (t: Task) => void }) {
     <div className="flex flex-col gap-2 rounded-xl border-[1.5px] border-dashed border-[var(--flow-ink)] p-3">
       <input value={title} onChange={(e)=>setTitle(e.target.value)} placeholder="เพิ่มงาน เช่น ประชุมทีม"
         className="bg-transparent text-sm outline-none placeholder:text-[var(--flow-muted)]" />
-      <div className="flex gap-2 text-xs">
+      <div className="flex flex-wrap gap-2 text-xs">
         <select value={place} onChange={(e)=>setPlace(e.target.value)} className="rounded-lg border border-[var(--flow-ink)] px-2 py-1">
           {Object.keys(BKK_PLACES).map(p=> <option key={p} value={p}>{p}</option>)}
         </select>
