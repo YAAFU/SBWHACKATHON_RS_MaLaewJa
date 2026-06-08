@@ -9,6 +9,7 @@ import { ScoreCard } from "@/components/ScoreCard";
 import { FlowMap } from "@/components/FlowMap";
 import { MonthGrid } from "@/components/MonthGrid";
 import { SmartSlotSheet } from "@/components/SmartSlotSheet";
+import { GuidedTour, startTour } from "@/components/GuidedTour";
 
 type Tab = "input" | "plan" | "map" | "month";
 
@@ -31,7 +32,10 @@ export default function Home() {
     <main className="mx-auto flex min-h-screen max-w-[420px] flex-col px-4 pb-24 pt-5">
       <header className="flex items-center justify-between">
         <div className="font-grotesk text-xl font-bold tracking-tight">flow<span className="text-[var(--flow-lime)]">_</span></div>
-        <div className="text-[10px] uppercase tracking-widest text-neutral-400">จ. <span className="font-grotesk">8</span> มิ.ย.</div>
+        <div className="flex items-center gap-3">
+          <button onClick={()=>startTour()} className="text-[10px] uppercase tracking-widest text-neutral-400">ทัวร์</button>
+          <div className="text-[10px] uppercase tracking-widest text-neutral-400">จ. <span className="font-grotesk">8</span> มิ.ย.</div>
+        </div>
       </header>
 
       {tab === "input" && (
@@ -66,9 +70,10 @@ export default function Home() {
       )}
 
       <SmartSlotSheet open={slotOpen} onOpenChange={setSlotOpen} monthLoad={monthLoad} />
+      <GuidedTour />
       <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[420px] justify-around border-t border-neutral-200 bg-white py-3 text-xs">
         {([["input","งาน"],["plan","แผน"],["map","แผนที่"],["month","เดือน"]] as [Tab,string][]).map(([k,l])=>(
-          <button key={k} onClick={()=>setTab(k)} className={tab===k?"font-semibold":"text-neutral-400"}>{l}</button>
+          <button key={k} data-tour={`nav-${k}`} onClick={()=>setTab(k)} className={tab===k?"font-semibold":"text-neutral-400"}>{l}</button>
         ))}
       </nav>
     </main>
