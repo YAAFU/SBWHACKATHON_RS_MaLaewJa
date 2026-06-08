@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Plus, CalendarDays, RefreshCw } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Plus, CalendarDays, RefreshCw, ListTodo, CalendarRange, Map } from "lucide-react";
 import type { Task, PlanResult, PlanVariant } from "@/lib/types";
 import { FALLBACK_PLAN } from "@/lib/fixtures";
 import { EXAMPLE_SETS } from "@/lib/examples";
@@ -223,9 +223,18 @@ export default function Home() {
 
       <SmartSlotSheet open={slotOpen} onOpenChange={setSlotOpen} monthLoad={monthLoad} />
       <GuidedTour />
-      <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[420px] justify-around border-t border-neutral-200 bg-white py-3 text-xs">
-        {([["input", "งาน"], ["plan", "แผน"], ["map", "แผนที่"], ["month", "เดือน"]] as [Tab, string][]).map(([k, l]) => (
-          <button key={k} data-tour={`nav-${k}`} onClick={() => setTab(k)} className={tab === k ? "font-semibold" : "text-neutral-400"}>{l}</button>
+      <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[420px] justify-around border-t-[1.5px] border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)] pt-1.5">
+        {([
+          ["input", "งาน", ListTodo],
+          ["plan", "แผน", CalendarRange],
+          ["map", "แผนที่", Map],
+          ["month", "เดือน", CalendarDays],
+        ] as [Tab, string, typeof ListTodo][]).map(([k, l, Icon]) => (
+          <button key={k} data-tour={`nav-${k}`} onClick={() => setTab(k)}
+            className={`flow-press flex flex-1 flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] ${tab === k ? "font-semibold text-[var(--flow-ink)]" : "text-neutral-400"}`}>
+            <Icon size={22} strokeWidth={tab === k ? 2.4 : 1.8} />
+            {l}
+          </button>
         ))}
       </nav>
     </main>
