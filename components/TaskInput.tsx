@@ -17,6 +17,7 @@ export function TaskInput({ onAdd }: { onAdd: (t: Task) => void }) {
   return (
     <div className="flex flex-col gap-2 rounded-xl border-[1.5px] border-dashed border-[var(--flow-ink)] p-3">
       <input value={title} onChange={(e)=>setTitle(e.target.value)} placeholder="เพิ่มงาน เช่น ประชุมทีม"
+        onKeyDown={(e)=>{ if (e.key === "Enter") submit(); }}
         className="bg-transparent text-sm outline-none placeholder:text-[var(--flow-muted)]" />
       <div className="flex flex-wrap gap-2 text-xs">
         <select value={place} onChange={(e)=>setPlace(e.target.value)} className="rounded-lg border border-[var(--flow-ink)] px-2 py-1">
@@ -31,7 +32,8 @@ export function TaskInput({ onAdd }: { onAdd: (t: Task) => void }) {
             className={`rounded-full border-[1.5px] px-2.5 py-1 text-xs font-semibold ${priority===v?"border-[var(--flow-lime)] bg-[var(--flow-lime)]":"border-neutral-300 text-neutral-400"}`}>{l}</button>
         ))}
       </div>
-      <button onClick={submit} className="self-end text-xs font-semibold text-[var(--flow-ink)]">+ เพิ่ม</button>
+      <button onClick={submit} disabled={!title.trim()}
+        className="self-end rounded-full bg-[var(--flow-ink)] px-3 py-1 text-xs font-semibold text-white disabled:bg-transparent disabled:text-neutral-300">+ เพิ่ม</button>
     </div>
   );
 }
