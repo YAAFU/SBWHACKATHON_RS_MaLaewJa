@@ -17,10 +17,52 @@ const SYSTEM = `คุณคือ Flow ผู้ช่วยวางแผน�
 function userPrompt(tasks: unknown) {
   return `งานวันนี้ (JSON): ${JSON.stringify(tasks)}
 
-ตอบเป็น JSON ตาม schema นี้เท่านั้น:
-{"plans":{"A":[{"taskId","title","placeLabel","start":"HH:MM","end":"HH:MM","travelFromPrevMin":number}],"B":[...]},
-"riskScore":number,"riskPoints":[{"time","reason"}],"controlScore":number,"freeTimeMin":number,"summary":string,"tip":string}`;
+จัดตารางทั้ง 2 แผน (A=เร็วสุด, B=เครียดน้อยสุด) พร้อมจุดเสี่ยง คะแนนคุมเวลา สรุป และทิป`;
 }
+
+// JSON Schema for structured outputs — forces the API to return valid,
+// schema-conformant JSON so the model can never produce malformed JSON
+// (e.g. unescaped quotes inside Thai strings, which broke text parsing before).
+const SCHED = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    taskId: { type: "string" },
+    title: { type: "string" },
+    placeLabel: { type: "string" },
+    start: { type: "string" },
+    end: { type: "string" },
+    travelFromPrevMin: { type: "number" },
+  },
+  required: ["taskId", "title", "placeLabel", "start", "end", "travelFromPrevMin"],
+};
+const PLAN_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    plans: {
+      type: "object",
+      additionalProperties: false,
+      properties: { A: { type: "array", items: SCHED }, B: { type: "array", items: SCHED } },
+      required: ["A", "B"],
+    },
+    riskScore: { type: "number" },
+    riskPoints: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: { time: { type: "string" }, reason: { type: "string" } },
+        required: ["time", "reason"],
+      },
+    },
+    controlScore: { type: "number" },
+    freeTimeMin: { type: "number" },
+    summary: { type: "string" },
+    tip: { type: "string" },
+  },
+  required: ["plans", "riskScore", "riskPoints", "controlScore", "freeTimeMin", "summary", "tip"],
+};
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
@@ -28,14 +70,20 @@ export async function POST(req: NextRequest) {
   if (!tasks.success) return NextResponse.json({ error: "invalid tasks" }, { status: 400 });
   try {
     const msg = await client().messages.create({
-      model: MODEL, max_tokens: 2000, system: SYSTEM,
+      model: MODEL,
+      max_tokens: 8000,
+      system: SYSTEM,
+      // structured outputs: guaranteed-valid JSON matching PLAN_SCHEMA
+      output_config: { format: { type: "json_schema", schema: PLAN_SCHEMA } },
       messages: [{ role: "user", content: userPrompt(tasks.data) }],
     });
     const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    if (msg.stop_reason === "max_tokens") console.error("[plan] response hit max_tokens (truncated JSON)");
     const parsed = PlanResultSchema.parse(extractJson(text));
     return NextResponse.json(parsed);
   } catch (e) {
-    // demo must survive: fall back to fixture
+    // demo must survive: fall back to fixture — but log WHY so we can fix it
+    console.error("[plan] falling back:", e instanceof Error ? e.message : e);
     return NextResponse.json({ ...FALLBACK_PLAN, _fallback: true });
   }
 }
