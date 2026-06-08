@@ -11,13 +11,19 @@ export function SmartSlotSheet({ open, onOpenChange, monthLoad }:
 
   async function find() {
     setLoading(true);
-    const r = await fetch("/api/smart-slot", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ newTask: { title, durationMin: dur }, monthLoad }),
-    });
-    setSlots(await r.json());
-    setLoading(false);
+    try {
+      const r = await fetch("/api/smart-slot", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ newTask: { title, durationMin: dur }, monthLoad }),
+      });
+      const data = await r.json();
+      setSlots(Array.isArray(data) ? data : []);
+    } catch {
+      setSlots([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (!open) return null;

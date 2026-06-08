@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Task, PlanResult } from "@/lib/types";
-import { DEMO_TASKS } from "@/lib/fixtures";
+import { DEMO_TASKS, FALLBACK_PLAN } from "@/lib/fixtures";
 import { TaskInput } from "@/components/TaskInput";
 import { TaskList } from "@/components/TaskList";
 import { Timeline } from "@/components/Timeline";
@@ -27,8 +27,11 @@ export default function Home() {
     try {
       const r = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tasks }) });
       setPlan(await r.json());
-      setTab("plan");
+    } catch {
+      // network failure: keep the demo alive with the offline fallback plan
+      setPlan({ ...FALLBACK_PLAN, _fallback: true } as PlanResult);
     } finally {
+      setTab("plan");
       setLoading(false);
     }
   }

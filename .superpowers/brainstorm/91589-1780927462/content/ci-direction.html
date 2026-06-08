@@ -1,0 +1,126 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+<h2>Flow — เลือกทิศทาง CI / Design System</h2>
+<p class="subtitle">3 ทิศทาง แรงบันดาลใจจากภาษาออกแบบ civic-minimal แบบ CI กทม. ยุคชัชชาติ — เรียบ เข้าถึงง่าย accent เดียว เว้นที่ขาวเยอะ คลิกเลือกอันที่ใช่</p>
+
+<style>
+  .ci-grid{display:grid;grid-template-columns:1fr;gap:22px;margin-top:8px}
+  .ci{border:1px solid #e3e3e0;border-radius:16px;overflow:hidden;cursor:pointer;transition:.15s;background:#fff}
+  .ci:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.08)}
+  .ci.selected{box-shadow:0 0 0 3px #111}
+  .ci-top{display:grid;grid-template-columns:1.1fr 1fr;min-height:300px}
+  .ci-left{padding:26px 28px;display:flex;flex-direction:column;gap:16px}
+  .wordmark{font-size:46px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+  .tag{font-size:13px;opacity:.7}
+  .swatches{display:flex;gap:8px;margin-top:auto}
+  .sw{width:42px;height:42px;border-radius:9px;border:1px solid rgba(0,0,0,.06)}
+  .meta{font-size:12.5px;line-height:1.6;opacity:.85}
+  .meta b{font-weight:600}
+  /* mini app preview */
+  .app{padding:18px;display:flex;flex-direction:column;gap:10px}
+  .app-top{display:flex;align-items:center;justify-content:space-between}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .chip{font-size:10px;padding:3px 9px;border-radius:999px;font-weight:600}
+  .task{border-radius:10px;padding:9px 11px;font-size:11px;display:flex;justify-content:space-between;align-items:center}
+  .bar{height:6px;border-radius:999px;background:#eee;overflow:hidden}
+  .bar > i{display:block;height:100%}
+  .cap{font-size:10px;opacity:.6}
+  .ci-foot{padding:14px 28px;border-top:1px solid #eee;font-size:12px;display:flex;gap:18px;flex-wrap:wrap}
+  .ci-foot span{opacity:.8}
+  .ci-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px}
+</style>
+
+<div class="ci-grid">
+
+  <!-- A: Civic Green -->
+  <div class="ci" data-choice="A" onclick="toggleSelect(this)">
+    <div class="ci-top">
+      <div class="ci-left" style="font-family:'Anuphan',sans-serif;background:#fff;color:#16181d">
+        <div>
+          <div class="ci-name">A — Civic Green</div>
+          <div class="tag">ใกล้ CI กทม. ที่สุด · ทางการแต่โมเดิร์น</div>
+        </div>
+        <div class="wordmark" style="color:#16181d">flow<span style="color:#1b8a4b">.</span></div>
+        <div class="meta">Font: <b>Anuphan</b> (Thai grotesk)<br>Accent: เขียว BMA · เทาขาว neutral<br>มุมคม-เล็ก · line icon · ฟอร์มจริงจัง สงบ</div>
+        <div class="swatches">
+          <div class="sw" style="background:#1b8a4b"></div>
+          <div class="sw" style="background:#16181d"></div>
+          <div class="sw" style="background:#6b7280"></div>
+          <div class="sw" style="background:#f4f5f3"></div>
+          <div class="sw" style="background:#fff"></div>
+        </div>
+      </div>
+      <div class="app" style="font-family:'Anuphan',sans-serif;background:#f4f5f3;color:#16181d">
+        <div class="app-top"><b style="font-size:13px">วันนี้ · จ. 8 มิ.ย.</b><span class="chip" style="background:#e3f3e9;color:#1b8a4b">คุมได้ 78%</span></div>
+        <div class="task" style="background:#fff;border:1px solid #e3e3e0"><span>🏢 ออฟฟิศ · 12:00</span><span class="cap">2.5 ชม</span></div>
+        <div class="task" style="background:#fff;border:1px solid #e3e3e0"><span>🏠 คุยน้อง · 20:00</span><span class="cap">1 ชม</span></div>
+        <div class="task" style="background:#fff;border:1px solid #f0d4d4"><span>⚠️ ช่วงเสี่ยงแน่น</span><span class="cap" style="color:#c0392b">21–00</span></div>
+        <div class="cap">ความเสี่ยงวันนี้</div>
+        <div class="bar"><i style="width:32%;background:#1b8a4b"></i></div>
+      </div>
+    </div>
+    <div class="ci-foot"><span>โทน: ราชการแต่โปร่ง</span><span>ความรู้สึก: น่าเชื่อถือ · สงบ</span><span>เหมาะ: pitch ต่อ policy maker</span></div>
+  </div>
+
+  <!-- B: Soft Flow -->
+  <div class="ci" data-choice="B" onclick="toggleSelect(this)">
+    <div class="ci-top">
+      <div class="ci-left" style="font-family:'IBM Plex Sans Thai',sans-serif;background:#fbfaf7;color:#1f2430">
+        <div>
+          <div class="ci-name">B — Soft Flow</div>
+          <div class="tag">civic + อบอุ่น เป็นมิตรขึ้น</div>
+        </div>
+        <div class="wordmark" style="color:#1f7a5a">flow</div>
+        <div class="meta">Font: <b>IBM Plex Sans Thai</b><br>Accent: เขียวอมเทอร์ควอยซ์ + amber รอง<br>มุมมน · พื้นครีม · ผ่อนคลาย ลดเครียด</div>
+        <div class="swatches">
+          <div class="sw" style="background:#1f7a5a"></div>
+          <div class="sw" style="background:#f0a93b"></div>
+          <div class="sw" style="background:#1f2430"></div>
+          <div class="sw" style="background:#fbfaf7"></div>
+          <div class="sw" style="background:#e7efe9"></div>
+        </div>
+      </div>
+      <div class="app" style="font-family:'IBM Plex Sans Thai',sans-serif;background:#e7efe9;color:#1f2430">
+        <div class="app-top"><b style="font-size:13px">วันนี้ · จ. 8 มิ.ย.</b><span class="chip" style="background:#1f7a5a;color:#fff">คุมได้ 78%</span></div>
+        <div class="task" style="background:#fff"><span>🏢 ออฟฟิศ · 12:00</span><span class="cap">2.5 ชม</span></div>
+        <div class="task" style="background:#fff"><span>🏠 คุยน้อง · 20:00</span><span class="cap">1 ชม</span></div>
+        <div class="task" style="background:#fdf1dc"><span>⚠️ ช่วงเสี่ยงแน่น</span><span class="cap" style="color:#b9772a">21–00</span></div>
+        <div class="cap">ความเสี่ยงวันนี้</div>
+        <div class="bar" style="background:#d3e0d6"><i style="width:32%;background:#f0a93b"></i></div>
+      </div>
+    </div>
+    <div class="ci-foot"><span>โทน: อุ่น เป็นกันเอง</span><span>ความรู้สึก: ผ่อนคลาย ดูแลคุณ</span><span>เหมาะ: end-user คนทำงาน</span></div>
+  </div>
+
+  <!-- C: Mono Editorial -->
+  <div class="ci" data-choice="C" onclick="toggleSelect(this)">
+    <div class="ci-top">
+      <div class="ci-left" style="font-family:'Space Grotesk','IBM Plex Sans Thai',sans-serif;background:#111;color:#fff">
+        <div>
+          <div class="ci-name" style="color:#d6ff3f">C — Mono Editorial</div>
+          <div class="tag" style="color:#9a9a9a">มินิมอลจัด · ดีไซน์จัด</div>
+        </div>
+        <div class="wordmark" style="color:#fff;font-family:'Space Grotesk'">flow<span style="color:#d6ff3f">_</span></div>
+        <div class="meta" style="color:#cfcfcf">Font: <b>Space Grotesk</b> + IBM Plex Thai<br>ขาว-ดำ + neon เดียว · type ใหญ่<br>เว้นที่จัด · เท่ · designer-grade</div>
+        <div class="swatches">
+          <div class="sw" style="background:#111"></div>
+          <div class="sw" style="background:#d6ff3f"></div>
+          <div class="sw" style="background:#fff"></div>
+          <div class="sw" style="background:#2b2b2b"></div>
+          <div class="sw" style="background:#777"></div>
+        </div>
+      </div>
+      <div class="app" style="font-family:'IBM Plex Sans Thai',sans-serif;background:#fff;color:#111">
+        <div class="app-top"><b style="font-size:13px">วันนี้ · จ. 8 มิ.ย.</b><span class="chip" style="background:#111;color:#d6ff3f">คุมได้ 78%</span></div>
+        <div class="task" style="background:#f5f5f5"><span>🏢 ออฟฟิศ · 12:00</span><span class="cap">2.5 ชม</span></div>
+        <div class="task" style="background:#f5f5f5"><span>🏠 คุยน้อง · 20:00</span><span class="cap">1 ชม</span></div>
+        <div class="task" style="background:#111;color:#fff"><span>⚠️ ช่วงเสี่ยงแน่น</span><span class="cap" style="color:#d6ff3f">21–00</span></div>
+        <div class="cap">ความเสี่ยงวันนี้</div>
+        <div class="bar" style="background:#eee"><i style="width:32%;background:#111"></i></div>
+      </div>
+    </div>
+    <div class="ci-foot"><span>โทน: ดิบ เท่ โมเดิร์น</span><span>ความรู้สึก: แบรนด์เทคจัด</span><span>เหมาะ: เด่นบนเวที จำง่าย</span></div>
+  </div>
+
+</div>
