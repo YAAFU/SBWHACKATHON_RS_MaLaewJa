@@ -13,6 +13,7 @@ import { MonthGrid } from "@/components/MonthGrid";
 import { SmartSlotSheet } from "@/components/SmartSlotSheet";
 import { GuidedTour, startTour } from "@/components/GuidedTour";
 import { PlanningOverlay } from "@/components/PlanningOverlay";
+import { Segmented } from "@/components/Segmented";
 
 type Tab = "input" | "plan" | "map" | "month";
 type StopRef = { taskId: string; placeLabel: string };
@@ -36,6 +37,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<Tab>("input");
   const [slotOpen, setSlotOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // persist per-browser (no DB needed for the demo — each person's device keeps their own tasks)
   useEffect(() => {
@@ -90,6 +92,7 @@ export default function Home() {
   function pickDay(day: number) {
     setSelectedDate(dateOf(day));
     setPlan(null);
+    setEditingId(null);
     setMode((tasksByDay[dateOf(day)]?.length ?? 0) ? "own" : "example");
     setTab("input");
   }
@@ -128,13 +131,8 @@ export default function Home() {
           </div>
 
           {/* mode switch */}
-          <div className="flex rounded-full border-[1.5px] border-[var(--flow-ink)] p-1 text-xs font-semibold">
-            {(["example", "own"] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`flex-1 rounded-full py-1.5 transition-colors ${mode === m ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>
-                {m === "example" ? "ลองตัวอย่าง" : "ใส่งานเอง"}
-              </button>
-            ))}
-          </div>
+          <Segmented value={mode} onChange={setMode}
+            options={[{ value: "example", label: "ลองตัวอย่าง" }, { value: "own", label: "ใส่งานเอง" }]} />
 
           {mode === "example" ? (
             <div className="flex flex-col gap-2">
@@ -150,8 +148,12 @@ export default function Home() {
           ) : (
             <>
               {tasks.length === 0 && <div className="rounded-xl border border-dashed border-neutral-300 p-3 text-center text-xs text-neutral-400">ยังไม่มีงานวันนี้ — เพิ่มงานจริงของคุณด้านล่าง</div>}
-              <TaskList tasks={tasks} onRemove={(id) => setTasks(tasks.filter((t) => t.id !== id))} />
-              <TaskInput onAdd={(t) => setTasks([...tasks, t])} />
+              <TaskList tasks={tasks} editingId={editingId} onEdit={(id) => setEditingId(id)}
+                onRemove={(id) => { setTasks(tasks.filter((t) => t.id !== id)); if (editingId === id) setEditingId(null); }} />
+              <TaskInput onAdd={(t) => setTasks([...tasks, t])}
+                editing={editingId ? tasks.find((t) => t.id === editingId) ?? null : null}
+                onSave={(t) => { setTasks(tasks.map((x) => (x.id === t.id ? t : x))); setEditingId(null); }}
+                onCancel={() => setEditingId(null)} />
             </>
           )}
 
@@ -220,12 +222,12 @@ function PlanPanel({ plan }: { plan: PlanResult | null }) {
         <span className="rounded-full bg-[var(--flow-lime)] px-3 py-1 text-xs font-semibold">คุมได้ <span className="font-grotesk">{cur.controlScore}%</span></span>
         <span className="text-[10px] uppercase tracking-widest text-neutral-400">{variant === "B" ? "แผนเครียดน้อยสุด" : "แผนเร็วสุด"}</span>
       </div>
-      <div className="flow-rise flex rounded-full border-[1.5px] border-[var(--flow-ink)] p-1 text-xs font-semibold" style={{ animationDelay: "60ms" }} data-tour="ab">
-        {(["B", "A"] as const).map((v) => (
-          <button key={v} onClick={() => setVariant(v)} className={`flex-1 rounded-full py-1.5 transition-colors ${variant === v ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>
-            {v === "B" ? "เครียดน้อยสุด" : "เร็วสุด"} <span className="font-grotesk text-[10px] opacity-70">{plan.plans[v].controlScore}%</span>
-          </button>
-        ))}
+      <div className="flow-rise" style={{ animationDelay: "60ms" }} data-tour="ab">
+        <Segmented value={variant} onChange={setVariant}
+          options={[
+            { value: "B", label: <>เครียดน้อยสุด <span className="font-grotesk text-[10px] opacity-70">{plan.plans.B.controlScore}%</span></> },
+            { value: "A", label: <>เร็วสุด <span className="font-grotesk text-[10px] opacity-70">{plan.plans.A.controlScore}%</span></> },
+          ]} />
       </div>
       <Timeline items={cur.schedule} riskPoints={cur.riskPoints} />
       <div className="flow-rise" style={{ animationDelay: "240ms" }}>
