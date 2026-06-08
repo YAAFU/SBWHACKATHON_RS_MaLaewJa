@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Plus, CalendarDays, RefreshCw } from "lucide-react";
 import type { Task, PlanResult, PlanVariant } from "@/lib/types";
 import { FALLBACK_PLAN } from "@/lib/fixtures";
 import { EXAMPLE_SETS } from "@/lib/examples";
@@ -15,6 +15,10 @@ import { SmartSlotSheet } from "@/components/SmartSlotSheet";
 import { GuidedTour, startTour } from "@/components/GuidedTour";
 import { PlanningOverlay } from "@/components/PlanningOverlay";
 import { Segmented } from "@/components/Segmented";
+import { TextTaskInput } from "@/components/TextTaskInput";
+
+const sigOf = (ts: Task[]) =>
+  ts.map((t) => `${t.id}|${t.title}|${t.place}|${t.fixedTime ?? t.deadline ?? ""}|${t.durationMin}|${t.priority}`).join(";");
 
 type Tab = "input" | "plan" | "map" | "month";
 type StopRef = { taskId: string; placeLabel: string };
@@ -38,6 +42,8 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>("input");
   const [slotOpen, setSlotOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [inputMode, setInputMode] = useState<"list" | "text">("list");
+  const [plannedSig, setPlannedSig] = useState<string>("");
 
   // persist per-browser (no DB needed for the demo — each person's device keeps their own tasks)
   useEffect(() => {
@@ -103,10 +109,14 @@ export default function Home() {
     } catch {
       setPlan({ ...FALLBACK_PLAN, _fallback: true } as PlanResult);
     } finally {
+      setPlannedSig(sigOf(tasks));
       setTab("plan");
       setLoading(false);
     }
   }
+
+  const needsReviewCount = tasks.filter((t) => t.needsReview).length;
+  const stale = !!plan && tasks.length > 0 && plannedSig !== sigOf(tasks);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-[420px] flex-col px-4 pb-24 pt-5">
@@ -123,37 +133,60 @@ export default function Home() {
 
       {tab === "input" && (
         <section className="mt-4 flex flex-1 flex-col gap-3" data-tour="input">
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-start justify-between gap-2">
             <h1 className="text-2xl font-bold leading-tight">งานของ<br />{fmtHeader(selectedDate)}</h1>
-            <button onClick={() => setTab("month")} className="text-xs font-semibold text-neutral-500 underline">เปลี่ยนวัน</button>
+            <button onClick={() => setTab("month")} className="flow-press flex shrink-0 items-center gap-1.5 rounded-xl border-[1.5px] border-[var(--flow-ink)] px-3 py-2 text-xs font-semibold">
+              <CalendarDays size={15} /> เปลี่ยนวัน
+            </button>
           </div>
 
-          <TaskList tasks={tasks} editingId={editingId} onEdit={(id) => setEditingId(id)}
-            onRemove={(id) => { setTasks(tasks.filter((t) => t.id !== id)); if (editingId === id) setEditingId(null); }} />
-          <TaskInput onAdd={(t) => setTasks([...tasks, t])}
-            editing={editingId ? tasks.find((t) => t.id === editingId) ?? null : null}
-            onSave={(t) => { setTasks(tasks.map((x) => (x.id === t.id ? t : x))); setEditingId(null); }}
-            onCancel={() => setEditingId(null)} />
+          {/* input method: list builder vs free text → AI */}
+          <Segmented value={inputMode} onChange={setInputMode}
+            options={[{ value: "list", label: "ใส่ทีละงาน" }, { value: "text", label: "พิมพ์ข้อความ → AI" }]} />
 
-          {/* small optional examples — always available, subtle, just to show the idea / quick-fill */}
-          <div className="flex flex-col gap-1.5">
-            <div className="text-[11px] text-neutral-400">{tasks.length ? "เริ่มใหม่ด้วยตัวอย่าง:" : "ไม่รู้จะเริ่มยังไง? ลองตัวอย่าง:"}</div>
-            <div className="flex flex-wrap gap-1.5">
-              {EXAMPLE_SETS.map((ex) => (
-                <button key={ex.id} onClick={() => { setTasks(ex.tasks.map((t) => ({ ...t, id: crypto.randomUUID() }))); setPlan(null); setEditingId(null); }}
-                  className="flow-press rounded-full border border-neutral-300 px-2.5 py-1 text-xs text-neutral-500">{ex.label}</button>
-              ))}
-            </div>
-          </div>
+          {inputMode === "text" ? (
+            <TextTaskInput onParsed={(parsed) => { setTasks(parsed); setPlan(null); setEditingId(null); setInputMode("list"); }} />
+          ) : (
+            <>
+              {needsReviewCount > 0 && (
+                <div className="rounded-xl border-[1.5px] border-amber-400 bg-amber-50 p-2.5 text-xs font-medium text-amber-700">
+                  มี <span className="font-grotesk">{needsReviewCount}</span> งานที่ AI ไม่ชัด — แตะแถวสีเหลืองเพื่อแก้ก่อนวางแผน
+                </div>
+              )}
+              <TaskList tasks={tasks} editingId={editingId} onEdit={(id) => setEditingId(id)}
+                onRemove={(id) => { setTasks(tasks.filter((t) => t.id !== id)); if (editingId === id) setEditingId(null); }} />
+              <TaskInput onAdd={(t) => setTasks([...tasks, t])}
+                editing={editingId ? tasks.find((t) => t.id === editingId) ?? null : null}
+                onSave={(t) => { setTasks(tasks.map((x) => (x.id === t.id ? t : x))); setEditingId(null); }}
+                onCancel={() => setEditingId(null)} />
 
-          <button data-tour="generate" onClick={generate} disabled={loading || !tasks.length}
+              {/* small optional examples — always available, subtle */}
+              <div className="flex flex-col gap-1.5">
+                <div className="text-[11px] text-neutral-400">{tasks.length ? "เริ่มใหม่ด้วยตัวอย่าง:" : "ไม่รู้จะเริ่มยังไง? ลองตัวอย่าง:"}</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {EXAMPLE_SETS.map((ex) => (
+                    <button key={ex.id} onClick={() => { setTasks(ex.tasks.map((t) => ({ ...t, id: crypto.randomUUID() }))); setPlan(null); setEditingId(null); }}
+                      className="flow-press rounded-full border border-neutral-300 px-2.5 py-1 text-xs text-neutral-500">{ex.label}</button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {stale && (
+            <button onClick={generate} className="flow-press flex items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-[var(--flow-ink)] py-2 text-xs font-semibold">
+              <RefreshCw size={13} /> งานเปลี่ยนจากแผนล่าสุด — วางแผนใหม่
+            </button>
+          )}
+
+          <button data-tour="generate" onClick={generate} disabled={loading || !tasks.length || needsReviewCount > 0}
             className="flow-press mt-auto flex items-center justify-center gap-2 rounded-2xl bg-[var(--flow-ink)] py-4 text-center text-base font-semibold text-white disabled:opacity-40">
-            {loading ? "กำลังวางแผน..." : <>วางแผนวันให้ฉัน <ArrowRight size={18} className="text-[var(--flow-lime)]" /></>}
+            {loading ? "กำลังวางแผน..." : <>{plan ? "วางแผนใหม่" : "วางแผนวันให้ฉัน"} <ArrowRight size={18} className="text-[var(--flow-lime)]" /></>}
           </button>
         </section>
       )}
 
-      {tab === "plan" && <PlanPanel plan={plan} />}
+      {tab === "plan" && <PlanPanel plan={plan} stale={stale} onRegenerate={generate} />}
 
       {tab === "map" && (
         <section className="mt-4 flex flex-col gap-3 flow-rise" data-tour="map">
@@ -199,13 +232,18 @@ export default function Home() {
   );
 }
 
-function PlanPanel({ plan }: { plan: PlanResult | null }) {
+function PlanPanel({ plan, stale, onRegenerate }: { plan: PlanResult | null; stale?: boolean; onRegenerate?: () => void }) {
   const [variant, setVariant] = useState<"A" | "B">("B");
   if (!plan) return <div className="mt-6 text-sm text-neutral-400">ยังไม่มีแผน กดวางแผนก่อน</div>;
   const isFallback = !!(plan as unknown as { _fallback?: boolean })?._fallback;
   const cur: PlanVariant = plan.plans[variant];
   return (
     <section className="mt-4 flex flex-col gap-3" data-tour="plan">
+      {stale && (
+        <button onClick={onRegenerate} className="flow-press flex items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-amber-400 bg-amber-50 py-2 text-xs font-semibold text-amber-700">
+          <RefreshCw size={13} /> งานเปลี่ยนไปแล้ว — แผนนี้อาจไม่ตรง แตะเพื่อวางแผนใหม่
+        </button>
+      )}
       {isFallback && <div className="flow-fade text-[10px] text-neutral-400">โหมดสาธิต (offline)</div>}
       <div className="flow-pop flex items-center justify-between">
         <span className="rounded-full bg-[var(--flow-lime)] px-3 py-1 text-xs font-semibold">คุมได้ <span className="font-grotesk">{cur.controlScore}%</span></span>

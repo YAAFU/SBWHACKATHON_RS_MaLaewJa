@@ -12,6 +12,8 @@ export const TaskSchema = z.object({
   fixedTime: z.string().optional(),   // "HH:MM"
   deadline: z.string().optional(),    // "HH:MM"
   priority: PrioritySchema,
+  needsReview: z.boolean().optional(), // true when AI text-parse was unsure
+  note: z.string().optional(),         // what's unclear (for review)
 });
 
 export const ScheduleItemSchema = z.object({
