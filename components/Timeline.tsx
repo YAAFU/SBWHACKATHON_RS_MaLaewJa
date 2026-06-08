@@ -1,4 +1,5 @@
 "use client";
+import { AlertTriangle } from "lucide-react";
 import type { ScheduleItem } from "@/lib/types";
 
 export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoints: { time: string; reason: string }[] }) {
@@ -27,7 +28,7 @@ export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoi
         <div key={i} className="grid grid-cols-[46px_1fr] gap-2.5 flow-rise" style={{ animationDelay: `${(items.length + i) * 90}ms` }}>
           <div className="font-grotesk pt-2.5 text-xs font-semibold">!</div>
           <div className="mb-2 rounded-xl border-[1.5px] border-[var(--flow-ink)] bg-[var(--flow-ink)] px-3 py-2.5 text-white">
-            <div className="text-sm font-semibold">⚠️ จุดเสี่ยงเครียด · <span className="font-grotesk">{r.time}</span></div>
+            <div className="flex items-center gap-1.5 text-sm font-semibold"><AlertTriangle size={14} className="text-[var(--flow-lime)]" /> จุดเสี่ยงเครียด · <span className="font-grotesk">{r.time}</span></div>
             <div className="mt-0.5 text-[11px] text-[var(--flow-lime)]">{r.reason}</div>
           </div>
         </div>

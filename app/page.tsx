@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import type { Task, PlanResult, PlanVariant } from "@/lib/types";
 import { FALLBACK_PLAN } from "@/lib/fixtures";
 import { EXAMPLE_SETS } from "@/lib/examples";
@@ -134,22 +135,20 @@ export default function Home() {
             onSave={(t) => { setTasks(tasks.map((x) => (x.id === t.id ? t : x))); setEditingId(null); }}
             onCancel={() => setEditingId(null)} />
 
-          {/* small optional examples — only when the day is still empty, just to show the idea */}
-          {tasks.length === 0 && (
-            <div className="flex flex-col gap-1.5">
-              <div className="text-[11px] text-neutral-400">ไม่รู้จะเริ่มยังไง? ลองตัวอย่าง:</div>
-              <div className="flex flex-wrap gap-1.5">
-                {EXAMPLE_SETS.map((ex) => (
-                  <button key={ex.id} onClick={() => { setTasks(ex.tasks.map((t) => ({ ...t, id: crypto.randomUUID() }))); setPlan(null); }}
-                    className="flow-press rounded-full border border-neutral-300 px-2.5 py-1 text-xs text-neutral-500">{ex.label}</button>
-                ))}
-              </div>
+          {/* small optional examples — always available, subtle, just to show the idea / quick-fill */}
+          <div className="flex flex-col gap-1.5">
+            <div className="text-[11px] text-neutral-400">{tasks.length ? "เริ่มใหม่ด้วยตัวอย่าง:" : "ไม่รู้จะเริ่มยังไง? ลองตัวอย่าง:"}</div>
+            <div className="flex flex-wrap gap-1.5">
+              {EXAMPLE_SETS.map((ex) => (
+                <button key={ex.id} onClick={() => { setTasks(ex.tasks.map((t) => ({ ...t, id: crypto.randomUUID() }))); setPlan(null); setEditingId(null); }}
+                  className="flow-press rounded-full border border-neutral-300 px-2.5 py-1 text-xs text-neutral-500">{ex.label}</button>
+              ))}
             </div>
-          )}
+          </div>
 
           <button data-tour="generate" onClick={generate} disabled={loading || !tasks.length}
-            className="flow-press mt-auto rounded-2xl bg-[var(--flow-ink)] py-4 text-center text-base font-semibold text-white disabled:opacity-40">
-            {loading ? "กำลังวางแผน..." : <>วางแผนวันให้ฉัน <span className="font-grotesk text-[var(--flow-lime)]">→</span></>}
+            className="flow-press mt-auto flex items-center justify-center gap-2 rounded-2xl bg-[var(--flow-ink)] py-4 text-center text-base font-semibold text-white disabled:opacity-40">
+            {loading ? "กำลังวางแผน..." : <>วางแผนวันให้ฉัน <ArrowRight size={18} className="text-[var(--flow-lime)]" /></>}
           </button>
         </section>
       )}
@@ -164,8 +163,8 @@ export default function Home() {
               <FlowMap items={plan.plans.B.schedule} coords={coordsByTask} />
               {mapsUrl(plan.plans.B.schedule) && (
                 <a href={mapsUrl(plan.plans.B.schedule)!} target="_blank" rel="noopener noreferrer"
-                  className="flow-press rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
-                  นำทางใน Google Maps <span className="font-grotesk text-[var(--flow-lime)]">↗</span>
+                  className="flow-press flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
+                  นำทางใน Google Maps <ArrowUpRight size={16} className="text-[var(--flow-lime)]" />
                 </a>
               )}
               <ScoreCard controlScore={plan.plans.B.controlScore} freeTimeMin={plan.plans.B.freeTimeMin} tip={plan.tip} />
@@ -183,8 +182,8 @@ export default function Home() {
             <b>{fmtHeader(selectedDate)}</b>: {tasks.length ? <><span className="font-grotesk">{tasks.length}</span> งาน</> : "ยังว่าง"}
             <button onClick={() => setTab("input")} className="ml-2 text-xs font-semibold text-neutral-500 underline">เปิดดู</button>
           </div>
-          <button data-tour="slot" onClick={() => setSlotOpen(true)} className="flow-press rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
-            + มีงานใหม่ หาวันให้ <span className="font-grotesk text-[var(--flow-lime)]">→</span>
+          <button data-tour="slot" onClick={() => setSlotOpen(true)} className="flow-press flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
+            <Plus size={16} className="text-[var(--flow-lime)]" /> มีงานใหม่ หาวันให้
           </button>
         </section>
       )}

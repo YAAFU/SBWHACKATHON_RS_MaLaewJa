@@ -1,4 +1,5 @@
 "use client";
+import { Pencil, X } from "lucide-react";
 import type { Task } from "@/lib/types";
 
 export function TaskList({ tasks, onRemove, onEdit, editingId }:
@@ -16,8 +17,8 @@ export function TaskList({ tasks, onRemove, onEdit, editingId }:
           <span className="flex shrink-0 items-center gap-2 text-xs text-[var(--flow-muted)]">
             <span className="font-grotesk">{t.fixedTime ?? t.deadline ?? "—"}</span>
             <span className="font-grotesk">{t.durationMin}m</span>
-            <button aria-label="edit" onClick={() => onEdit?.(t.id)} className="text-[var(--flow-muted)]">✎</button>
-            <button aria-label="remove" onClick={() => onRemove(t.id)} className="text-[var(--flow-muted)]">✕</button>
+            <button aria-label="edit" onClick={() => onEdit?.(t.id)} className="text-[var(--flow-muted)] hover:text-[var(--flow-ink)]"><Pencil size={14} /></button>
+            <button aria-label="remove" onClick={() => onRemove(t.id)} className="text-[var(--flow-muted)] hover:text-[var(--flow-ink)]"><X size={15} /></button>
           </span>
         </div>
       ))}

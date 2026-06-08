@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { MapPin, Search, Plus } from "lucide-react";
 import type { Task } from "@/lib/types";
 import { BKK_PLACES } from "@/lib/places";
 import { LocationPicker } from "@/components/LocationPicker";
@@ -75,15 +76,16 @@ export function TaskInput({ onAdd, editing, onSave, onCancel }:
 
       {/* compact rows: location · time · duration */}
       <button onClick={() => setLocOpen((v) => !v)} className="flex items-center justify-between text-sm">
-        <span className="flex items-center gap-1.5"><span>📍</span><span className="font-medium">{place.name}</span>{hasRealPin && <span className="font-grotesk text-[10px] text-neutral-400">พิกัดจริง</span>}</span>
+        <span className="flex items-center gap-1.5"><MapPin size={15} className={hasRealPin ? "text-[var(--flow-ink)]" : "text-neutral-400"} /><span className="font-medium">{place.name}</span>{hasRealPin && <span className="font-grotesk text-[10px] text-neutral-400">พิกัดจริง</span>}</span>
         <span className="text-xs text-neutral-400">{locOpen ? "ปิด" : "เปลี่ยนสถานที่"}</span>
       </button>
 
       {locOpen && (
         <div className="flex flex-col gap-2 rounded-xl bg-neutral-50 p-2.5">
           <div className="relative">
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="🔎 ค้นหาสถานที่จริง"
-              className="w-full rounded-lg border border-[var(--flow-ink)] px-2.5 py-1.5 text-xs outline-none placeholder:text-neutral-400" />
+            <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาสถานที่จริง"
+              className="w-full rounded-lg border border-[var(--flow-ink)] py-1.5 pl-8 pr-2.5 text-xs outline-none placeholder:text-neutral-400" />
             {(searching || hits.length > 0) && query.trim().length >= 2 && (
               <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border-[1.5px] border-[var(--flow-ink)] bg-white shadow-lg">
                 {searching && <div className="px-3 py-2 text-xs text-neutral-400">กำลังค้นหา...</div>}
@@ -91,7 +93,7 @@ export function TaskInput({ onAdd, editing, onSave, onCancel }:
                 {hits.map((h, i) => (
                   <button key={i} onClick={() => { setPlace({ name: h.name, lat: h.lat, lng: h.lng }); setQuery(""); setHits([]); setLocOpen(false); }}
                     className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-neutral-100">
-                    <span>📍</span><span className="line-clamp-1">{h.name}</span>
+                    <MapPin size={13} className="shrink-0 text-neutral-400" /><span className="line-clamp-1">{h.name}</span>
                   </button>
                 ))}
               </div>
@@ -103,7 +105,7 @@ export function TaskInput({ onAdd, editing, onSave, onCancel }:
                 className={`rounded-full border px-2.5 py-1 text-xs ${place.name === k ? "border-[var(--flow-ink)] bg-[var(--flow-ink)] text-white" : "border-neutral-300 text-neutral-500"}`}>{k}</button>
             ))}
           </div>
-          <button onClick={() => setPickerOpen(true)} className="flow-press self-start rounded-full border-[1.5px] border-[var(--flow-ink)] px-3 py-1 text-xs font-semibold">📍 ปักหมุดบนแผนที่</button>
+          <button onClick={() => setPickerOpen(true)} className="flow-press flex items-center gap-1.5 self-start rounded-full border-[1.5px] border-[var(--flow-ink)] px-3 py-1 text-xs font-semibold"><MapPin size={13} /> ปักหมุดบนแผนที่</button>
         </div>
       )}
       <LocationPicker open={pickerOpen} onClose={() => setPickerOpen(false)}
@@ -130,8 +132,8 @@ export function TaskInput({ onAdd, editing, onSave, onCancel }:
             className="flow-press rounded-xl border-[1.5px] border-[var(--flow-ink)] px-4 py-2.5 text-sm font-semibold">ยกเลิก</button>
         )}
         <button onClick={submit} disabled={!title.trim()}
-          className="flow-press flex-1 rounded-xl bg-[var(--flow-ink)] py-2.5 text-center text-sm font-semibold text-white disabled:opacity-30">
-          {editing ? "บันทึกงาน" : <>เพิ่มงาน <span className="font-grotesk text-[var(--flow-lime)]">+</span></>}</button>
+          className="flow-press flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--flow-ink)] py-2.5 text-center text-sm font-semibold text-white disabled:opacity-30">
+          {editing ? "บันทึกงาน" : <>เพิ่มงาน <Plus size={16} className="text-[var(--flow-lime)]" /></>}</button>
       </div>
     </div>
   );

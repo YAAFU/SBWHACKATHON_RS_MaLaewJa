@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Lightbulb } from "lucide-react";
 
 export function ScoreCard({ controlScore, freeTimeMin, tip }: { controlScore: number; freeTimeMin: number; tip: string }) {
   const hrs = (freeTimeMin / 60).toFixed(1);
@@ -27,7 +28,7 @@ export function ScoreCard({ controlScore, freeTimeMin, tip }: { controlScore: nu
       <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-neutral-200">
         <div className="flow-bar h-full rounded-full bg-[var(--flow-ink)]" style={{ width: `${barW}%` }} />
       </div>
-      <div className="mt-2 text-xs text-neutral-600">💡 {tip}</div>
+      <div className="mt-2 flex items-start gap-1.5 text-xs text-neutral-600"><Lightbulb size={14} className="mt-0.5 shrink-0 text-[var(--flow-ink)]" /><span>{tip}</span></div>
     </div>
   );
 }
