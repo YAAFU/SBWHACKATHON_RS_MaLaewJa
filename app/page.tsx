@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Plus, CalendarDays, RefreshCw, ListTodo, CalendarRange, Map } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Plus, CalendarDays, RefreshCw, ListTodo, CalendarRange, Map, HelpCircle } from "lucide-react";
 import type { Task, PlanResult, PlanVariant } from "@/lib/types";
 import { FALLBACK_PLAN } from "@/lib/fixtures";
 import { EXAMPLE_SETS } from "@/lib/examples";
@@ -124,9 +124,11 @@ export default function Home() {
       <header className="flex items-center justify-between">
         <div className="font-grotesk text-xl font-bold tracking-tight">flow<span className="text-[var(--flow-lime)]">_</span></div>
         <div className="flex items-center gap-3">
-          <button onClick={() => startTour()} className="text-[10px] uppercase tracking-widest text-neutral-400">ทัวร์</button>
-          <button onClick={() => setTab("month")} className="text-[10px] uppercase tracking-widest text-neutral-400">
-            {DOW[new Date(YEAR, MONTH, dayNumOf(selectedDate)).getDay()]} <span className="font-grotesk">{dayNumOf(selectedDate)}</span> มิ.ย.
+          <button onClick={() => startTour()} aria-label="วิธีใช้" className="flow-press flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+            <HelpCircle size={15} /> วิธีใช้
+          </button>
+          <button onClick={() => setTab("month")} className="flow-press flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+            <CalendarDays size={14} /> {DOW[new Date(YEAR, MONTH, dayNumOf(selectedDate)).getDay()]} <span className="font-grotesk">{dayNumOf(selectedDate)}</span> มิ.ย.
           </button>
         </div>
       </header>
