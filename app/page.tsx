@@ -8,6 +8,7 @@ import { Timeline } from "@/components/Timeline";
 import { ScoreCard } from "@/components/ScoreCard";
 import { FlowMap } from "@/components/FlowMap";
 import { MonthGrid } from "@/components/MonthGrid";
+import { SmartSlotSheet } from "@/components/SmartSlotSheet";
 
 type Tab = "input" | "plan" | "map" | "month";
 
@@ -58,13 +59,13 @@ export default function Home() {
           <MonthGrid year={2026} month={5} load={monthLoad} selected={pickedDay ?? undefined}
             onPick={(d)=>setPickedDay(d)} />
           {pickedDay && <div className="rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-sm">วันที่ <span className="font-grotesk">{pickedDay}</span>: {monthLoad[pickedDay] ? "มีงานอยู่" : "ว่าง"}</div>}
-          {slotOpen && null}
           <button data-tour="slot" onClick={()=>setSlotOpen(true)} className="rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
             + มีงานใหม่ <span className="font-grotesk text-[var(--flow-lime)]">→</span>
           </button>
         </section>
       )}
 
+      <SmartSlotSheet open={slotOpen} onOpenChange={setSlotOpen} monthLoad={monthLoad} />
       <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[420px] justify-around border-t border-neutral-200 bg-white py-3 text-xs">
         {([["input","งาน"],["plan","แผน"],["map","แผนที่"],["month","เดือน"]] as [Tab,string][]).map(([k,l])=>(
           <button key={k} onClick={()=>setTab(k)} className={tab===k?"font-semibold":"text-neutral-400"}>{l}</button>
