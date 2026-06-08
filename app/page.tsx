@@ -6,6 +6,7 @@ import { TaskInput } from "@/components/TaskInput";
 import { TaskList } from "@/components/TaskList";
 import { Timeline } from "@/components/Timeline";
 import { ScoreCard } from "@/components/ScoreCard";
+import { FlowMap } from "@/components/FlowMap";
 
 type Tab = "input" | "plan" | "map" | "month";
 
@@ -41,7 +42,12 @@ export default function Home() {
       )}
 
       {tab === "plan" && <PlanPanel plan={plan} />}
-      {tab === "map" && <div className="mt-6 text-sm text-neutral-400">map…</div>}
+      {tab === "map" && (
+        <section className="mt-4 flex flex-col gap-3" data-tour="map">
+          <div className="text-[10px] uppercase tracking-widest text-neutral-400">route วันนี้</div>
+          {plan ? <><FlowMap items={plan.plans.B} /><ScoreCard plan={plan} /></> : <div className="text-sm text-neutral-400">วางแผนก่อนเพื่อดู route</div>}
+        </section>
+      )}
       {tab === "month" && <div className="mt-6 text-sm text-neutral-400">month…</div>}
 
       <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[420px] justify-around border-t border-neutral-200 bg-white py-3 text-xs">
