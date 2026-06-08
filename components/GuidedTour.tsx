@@ -23,10 +23,8 @@ export function startTour() {
 export function GuidedTour() {
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (!localStorage.getItem("flow_tour_done")) {
-      const t = setTimeout(() => { startTour(); localStorage.setItem("flow_tour_done", "1"); }, 700);
-      return () => clearTimeout(t);
-    }
+    const t = setTimeout(() => startTour(), 700);
+    return () => clearTimeout(t);
   }, []);
   return null;
 }
