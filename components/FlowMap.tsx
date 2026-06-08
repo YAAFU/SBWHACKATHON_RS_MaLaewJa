@@ -7,10 +7,13 @@ import { resolvePlace, BKK_CENTER } from "@/lib/places";
 
 const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"; // no-key monochrome
 
-export function FlowMap({ items }: { items: ScheduleItem[] }) {
+export function FlowMap({ items, coords }: { items: ScheduleItem[]; coords?: Record<string, { lat: number; lng: number }> }) {
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
-  const stops = items.map(it => ({ label: it.placeLabel, p: resolvePlace(it.placeLabel) })).filter(s => s.p);
+  // prefer the task's real marked coordinates; fall back to preset place lookup
+  const stops = items
+    .map(it => ({ label: it.placeLabel, p: coords?.[it.taskId] ?? resolvePlace(it.placeLabel) }))
+    .filter((s): s is { label: string; p: { lat: number; lng: number } } => !!s.p);
 
   useEffect(() => {
     if (!ref.current || failed) return;
@@ -34,7 +37,7 @@ export function FlowMap({ items }: { items: ScheduleItem[] }) {
       });
     } catch { setFailed(true); }
     return () => { try { map?.remove(); } catch {} };
-  }, [failed, items]);
+  }, [failed, items, coords]);
 
   if (failed) return <FallbackMap labels={stops.map(s=>s.label)} />;
   return <div ref={ref} className="h-[260px] w-full overflow-hidden rounded-2xl border-[1.5px] border-[var(--flow-ink)]" />;

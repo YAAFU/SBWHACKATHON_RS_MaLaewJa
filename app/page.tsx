@@ -2,6 +2,8 @@
 import { useState } from "react";
 import type { Task, PlanResult } from "@/lib/types";
 import { DEMO_TASKS, FALLBACK_PLAN } from "@/lib/fixtures";
+import { EXAMPLE_SETS } from "@/lib/examples";
+import { resolvePlace } from "@/lib/places";
 import { TaskInput } from "@/components/TaskInput";
 import { TaskList } from "@/components/TaskList";
 import { Timeline } from "@/components/Timeline";
@@ -22,6 +24,32 @@ export default function Home() {
   const [pickedDay, setPickedDay] = useState<number | null>(null);
   const [slotOpen, setSlotOpen] = useState(false);
   const monthLoad = { 9: 0.8, 10: 0.3, 11: 0.6, 12: 0.2, 16: 0.9, 18: 0.5 } as Record<number, number>;
+
+  // real coordinates per task (from preset chips or place search)
+  const coordsByTask: Record<string, { lat: number; lng: number }> = {};
+  tasks.forEach((t) => { if (t.lat != null && t.lng != null) coordsByTask[t.id] = { lat: t.lat, lng: t.lng }; });
+
+  function stopsOf(items: { taskId: string; placeLabel: string }[]) {
+    return items.map((it) => {
+      const c = coordsByTask[it.taskId];
+      if (c) return c;
+      const p = resolvePlace(it.placeLabel);
+      return p ? { lat: p.lat, lng: p.lng } : null;
+    }).filter((x): x is { lat: number; lng: number } => x !== null);
+  }
+
+  // open real turn-by-turn navigation in Google Maps for the ordered route
+  function mapsUrl(items: { taskId: string; placeLabel: string }[]): string | null {
+    const s = stopsOf(items);
+    if (s.length < 1) return null;
+    const fmt = (x: { lat: number; lng: number }) => `${x.lat},${x.lng}`;
+    if (s.length === 1) return `https://www.google.com/maps/search/?api=1&query=${fmt(s[0])}`;
+    const origin = fmt(s[0]), dest = fmt(s[s.length - 1]);
+    const way = s.slice(1, -1).map(fmt).join("|");
+    let u = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=driving`;
+    if (way) u += `&waypoints=${encodeURIComponent(way)}`;
+    return u;
+  }
 
   async function generate() {
     setLoading(true);
@@ -51,6 +79,15 @@ export default function Home() {
       {tab === "input" && (
         <section className="mt-4 flex flex-1 flex-col gap-3" data-tour="input">
           <h1 className="text-2xl font-bold leading-tight">มีอะไรต้องทำ<br/>วันนี้บ้าง?</h1>
+          <div>
+            <div className="mb-1.5 text-[10px] uppercase tracking-widest text-neutral-400">ลองตัวอย่าง</div>
+            <div className="flex flex-wrap gap-1.5">
+              {EXAMPLE_SETS.map((ex)=>(
+                <button key={ex.id} onClick={()=>{ setTasks(ex.tasks); setPlan(null); }}
+                  className="flow-press rounded-full border-[1.5px] border-[var(--flow-ink)] px-3 py-1 text-xs font-semibold">{ex.label}</button>
+              ))}
+            </div>
+          </div>
           <TaskList tasks={tasks} onRemove={(id)=>setTasks(tasks.filter(t=>t.id!==id))} />
           <TaskInput onAdd={(t)=>setTasks([...tasks, t])} />
           <button data-tour="generate" onClick={generate} disabled={loading || !tasks.length}
@@ -64,7 +101,18 @@ export default function Home() {
       {tab === "map" && (
         <section className="mt-4 flex flex-col gap-3 flow-rise" data-tour="map">
           <div className="text-[10px] uppercase tracking-widest text-neutral-400">route วันนี้</div>
-          {plan ? <><FlowMap items={plan.plans.B} /><ScoreCard plan={plan} /></> : <div className="text-sm text-neutral-400">วางแผนก่อนเพื่อดู route</div>}
+          {plan ? (
+            <>
+              <FlowMap items={plan.plans.B} coords={coordsByTask} />
+              {mapsUrl(plan.plans.B) && (
+                <a href={mapsUrl(plan.plans.B)!} target="_blank" rel="noopener noreferrer"
+                  className="flow-press rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
+                  นำทางใน Google Maps <span className="font-grotesk text-[var(--flow-lime)]">↗</span>
+                </a>
+              )}
+              <ScoreCard plan={plan} />
+            </>
+          ) : <div className="text-sm text-neutral-400">วางแผนก่อนเพื่อดู route</div>}
         </section>
       )}
       {tab === "month" && (
