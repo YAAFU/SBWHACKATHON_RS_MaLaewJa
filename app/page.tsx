@@ -10,6 +10,7 @@ import { FlowMap } from "@/components/FlowMap";
 import { MonthGrid } from "@/components/MonthGrid";
 import { SmartSlotSheet } from "@/components/SmartSlotSheet";
 import { GuidedTour, startTour } from "@/components/GuidedTour";
+import { PlanningOverlay } from "@/components/PlanningOverlay";
 
 type Tab = "input" | "plan" | "map" | "month";
 
@@ -38,6 +39,7 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-[420px] flex-col px-4 pb-24 pt-5">
+      {loading && <PlanningOverlay taskCount={tasks.length} />}
       <header className="flex items-center justify-between">
         <div className="font-grotesk text-xl font-bold tracking-tight">flow<span className="text-[var(--flow-lime)]">_</span></div>
         <div className="flex items-center gap-3">
