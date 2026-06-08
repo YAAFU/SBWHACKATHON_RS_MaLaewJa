@@ -11,8 +11,11 @@ const SYSTEM = `คุณคือ Flow ผู้ช่วยวางแผน�
 หลักคิด: ช่วยให้ผู้ใช้ "รู้สึกคุมเวลาได้" เพื่อลดความเครียด (อ้างอิงงานวิจัยว่าความรู้สึกควบคุมลดความเครียดได้มากกว่าผลงานที่เพิ่มขึ้น)
 รับ list งาน (ชื่อ สถานที่ ระยะเวลา เวลาตายตัว/เดดไลน์ ความสำคัญ) แล้วจัดตาราง 1 วัน
 ต้องคำนวณเวลาเดินทางระหว่างสถานที่ในกรุงเทพแบบสมจริง (รถติด เผื่อ buffer) และเรียงงานตามเวลาตายตัว/เดดไลน์
-สร้าง 2 แผน: A = เร็วสุด (กระชับ ทำเสร็จไว), B = เครียดน้อยสุด (เว้น buffer มากขึ้น เลี่ยงช่วงแน่น)
-ระบุจุดเสี่ยงเครียด, controlScore (0-100 ความรู้สึกคุมได้), freeTimeMin, summary + tip ภาษาไทยแบบเป็นกันเอง
+สร้าง 2 แผน:
+- A = เร็วสุด (กระชับ ทำเสร็จไว เว้น buffer น้อย) → controlScore ต่ำกว่า, riskScore สูงกว่า, จุดเสี่ยงมักมากกว่า
+- B = เครียดน้อยสุด (เว้น buffer มากขึ้น เลี่ยงช่วงแน่น) → controlScore สูงกว่า, riskScore ต่ำกว่า, จุดเสี่ยงน้อยกว่า
+แต่ละแผนมี controlScore (0-100 ความรู้สึกคุมได้) freeTimeMin riskScore (0-100) และ riskPoints ของตัวเอง — B ต้อง controlScore สูงกว่า A เสมอ (สะท้อนว่าผ่อนคลายกว่า)
+summary + tip เป็นภาพรวมเปรียบเทียบ 2 แผน ภาษาไทยเป็นกันเอง
 ตอบกลับเป็น JSON เท่านั้น ตาม schema ที่กำหนด ห้ามมีข้อความอื่นนอก JSON`;
 
 function userPrompt(tasks: Task[], travelBlock: string) {
@@ -50,6 +53,27 @@ const SCHED = {
   },
   required: ["taskId", "title", "placeLabel", "start", "end", "travelFromPrevMin"],
 };
+const RISK = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    properties: { time: { type: "string" }, reason: { type: "string" } },
+    required: ["time", "reason"],
+  },
+};
+const VARIANT = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    schedule: { type: "array", items: SCHED },
+    controlScore: { type: "number" },
+    freeTimeMin: { type: "number" },
+    riskScore: { type: "number" },
+    riskPoints: RISK,
+  },
+  required: ["schedule", "controlScore", "freeTimeMin", "riskScore", "riskPoints"],
+};
 const PLAN_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -57,25 +81,13 @@ const PLAN_SCHEMA = {
     plans: {
       type: "object",
       additionalProperties: false,
-      properties: { A: { type: "array", items: SCHED }, B: { type: "array", items: SCHED } },
+      properties: { A: VARIANT, B: VARIANT },
       required: ["A", "B"],
     },
-    riskScore: { type: "number" },
-    riskPoints: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        properties: { time: { type: "string" }, reason: { type: "string" } },
-        required: ["time", "reason"],
-      },
-    },
-    controlScore: { type: "number" },
-    freeTimeMin: { type: "number" },
     summary: { type: "string" },
     tip: { type: "string" },
   },
-  required: ["plans", "riskScore", "riskPoints", "controlScore", "freeTimeMin", "summary", "tip"],
+  required: ["plans", "summary", "tip"],
 };
 
 export async function POST(req: NextRequest) {

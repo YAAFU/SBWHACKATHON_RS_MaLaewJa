@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
-import type { Task, PlanResult } from "@/lib/types";
-import { DEMO_TASKS, FALLBACK_PLAN } from "@/lib/fixtures";
+import { useEffect, useState } from "react";
+import type { Task, PlanResult, PlanVariant } from "@/lib/types";
+import { FALLBACK_PLAN } from "@/lib/fixtures";
 import { EXAMPLE_SETS } from "@/lib/examples";
 import { resolvePlace } from "@/lib/places";
 import { TaskInput } from "@/components/TaskInput";
@@ -15,21 +15,59 @@ import { GuidedTour, startTour } from "@/components/GuidedTour";
 import { PlanningOverlay } from "@/components/PlanningOverlay";
 
 type Tab = "input" | "plan" | "map" | "month";
+type StopRef = { taskId: string; placeLabel: string };
+
+// Calendar is fixed to June 2026 (Thai 2569) for the demo.
+const YEAR = 2026, MONTH = 5; // 0-indexed → June
+const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+const dateOf = (day: number) => `${YEAR}-06-${String(day).padStart(2, "0")}`;
+const dayNumOf = (date: string) => +date.slice(8, 10);
+const fmtHeader = (date: string) => {
+  const d = dayNumOf(date);
+  return `${DOW[new Date(YEAR, MONTH, d).getDay()]} ${d} มิ.ย.`;
+};
+const STORE_KEY = "flow_tasks_v1";
 
 export default function Home() {
-  const [tasks, setTasks] = useState<Task[]>(DEMO_TASKS);
+  const [tasksByDay, setTasksByDay] = useState<Record<string, Task[]>>({});
+  const [selectedDate, setSelectedDate] = useState<string>(dateOf(9));
+  const [mode, setMode] = useState<"example" | "own">("example");
   const [plan, setPlan] = useState<PlanResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<Tab>("input");
-  const [pickedDay, setPickedDay] = useState<number | null>(null);
   const [slotOpen, setSlotOpen] = useState(false);
-  const monthLoad = { 9: 0.8, 10: 0.3, 11: 0.6, 12: 0.2, 16: 0.9, 18: 0.5 } as Record<number, number>;
 
-  // real coordinates per task (from preset chips or place search)
+  // persist per-browser (no DB needed for the demo — each person's device keeps their own tasks)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const v = JSON.parse(raw);
+        if (v?.tasksByDay) setTasksByDay(v.tasksByDay);
+        if (v?.selectedDate) setSelectedDate(v.selectedDate);
+        if (v?.tasksByDay && Object.keys(v.tasksByDay).length) setMode("own");
+      }
+    } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ tasksByDay, selectedDate })); } catch { /* ignore */ }
+  }, [tasksByDay, selectedDate]);
+
+  const tasks = tasksByDay[selectedDate] ?? [];
+  const setTasks = (next: Task[]) => setTasksByDay((m) => ({ ...m, [selectedDate]: next }));
+
+  // load per day for the calendar heat (busy minutes / waking window)
+  const monthLoad: Record<number, number> = {};
+  Object.entries(tasksByDay).forEach(([date, ts]) => {
+    if (!date.startsWith(`${YEAR}-06`) || !ts.length) return;
+    const mins = ts.reduce((s, t) => s + t.durationMin, 0);
+    monthLoad[dayNumOf(date)] = Math.min(1, mins / (16 * 60));
+  });
+
   const coordsByTask: Record<string, { lat: number; lng: number }> = {};
   tasks.forEach((t) => { if (t.lat != null && t.lng != null) coordsByTask[t.id] = { lat: t.lat, lng: t.lng }; });
 
-  function stopsOf(items: { taskId: string; placeLabel: string }[]) {
+  function stopsOf(items: StopRef[]) {
     return items.map((it) => {
       const c = coordsByTask[it.taskId];
       if (c) return c;
@@ -37,9 +75,7 @@ export default function Home() {
       return p ? { lat: p.lat, lng: p.lng } : null;
     }).filter((x): x is { lat: number; lng: number } => x !== null);
   }
-
-  // open real turn-by-turn navigation in Google Maps for the ordered route
-  function mapsUrl(items: { taskId: string; placeLabel: string }[]): string | null {
+  function mapsUrl(items: StopRef[]): string | null {
     const s = stopsOf(items);
     if (s.length < 1) return null;
     const fmt = (x: { lat: number; lng: number }) => `${x.lat},${x.lng}`;
@@ -51,13 +87,19 @@ export default function Home() {
     return u;
   }
 
+  function pickDay(day: number) {
+    setSelectedDate(dateOf(day));
+    setPlan(null);
+    setMode((tasksByDay[dateOf(day)]?.length ?? 0) ? "own" : "example");
+    setTab("input");
+  }
+
   async function generate() {
     setLoading(true);
     try {
       const r = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tasks }) });
       setPlan(await r.json());
     } catch {
-      // network failure: keep the demo alive with the offline fallback plan
       setPlan({ ...FALLBACK_PLAN, _fallback: true } as PlanResult);
     } finally {
       setTab("plan");
@@ -71,25 +113,48 @@ export default function Home() {
       <header className="flex items-center justify-between">
         <div className="font-grotesk text-xl font-bold tracking-tight">flow<span className="text-[var(--flow-lime)]">_</span></div>
         <div className="flex items-center gap-3">
-          <button onClick={()=>startTour()} className="text-[10px] uppercase tracking-widest text-neutral-400">ทัวร์</button>
-          <div className="text-[10px] uppercase tracking-widest text-neutral-400">จ. <span className="font-grotesk">8</span> มิ.ย.</div>
+          <button onClick={() => startTour()} className="text-[10px] uppercase tracking-widest text-neutral-400">ทัวร์</button>
+          <button onClick={() => setTab("month")} className="text-[10px] uppercase tracking-widest text-neutral-400">
+            {DOW[new Date(YEAR, MONTH, dayNumOf(selectedDate)).getDay()]} <span className="font-grotesk">{dayNumOf(selectedDate)}</span> มิ.ย.
+          </button>
         </div>
       </header>
 
       {tab === "input" && (
         <section className="mt-4 flex flex-1 flex-col gap-3" data-tour="input">
-          <h1 className="text-2xl font-bold leading-tight">มีอะไรต้องทำ<br/>วันนี้บ้าง?</h1>
-          <div>
-            <div className="mb-1.5 text-[10px] uppercase tracking-widest text-neutral-400">ลองตัวอย่าง</div>
-            <div className="flex flex-wrap gap-1.5">
-              {EXAMPLE_SETS.map((ex)=>(
-                <button key={ex.id} onClick={()=>{ setTasks(ex.tasks); setPlan(null); }}
-                  className="flow-press rounded-full border-[1.5px] border-[var(--flow-ink)] px-3 py-1 text-xs font-semibold">{ex.label}</button>
+          <div className="flex items-baseline justify-between">
+            <h1 className="text-2xl font-bold leading-tight">งานของ<br />{fmtHeader(selectedDate)}</h1>
+            <button onClick={() => setTab("month")} className="text-xs font-semibold text-neutral-500 underline">เปลี่ยนวัน</button>
+          </div>
+
+          {/* mode switch */}
+          <div className="flex rounded-full border-[1.5px] border-[var(--flow-ink)] p-1 text-xs font-semibold">
+            {(["example", "own"] as const).map((m) => (
+              <button key={m} onClick={() => setMode(m)} className={`flex-1 rounded-full py-1.5 transition-colors ${mode === m ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>
+                {m === "example" ? "ลองตัวอย่าง" : "ใส่งานเอง"}
+              </button>
+            ))}
+          </div>
+
+          {mode === "example" ? (
+            <div className="flex flex-col gap-2">
+              <div className="text-xs text-neutral-500">เลือกชุดตัวอย่าง แล้วระบบจะใส่งานลงวันนี้ให้</div>
+              {EXAMPLE_SETS.map((ex) => (
+                <button key={ex.id} onClick={() => { setTasks(ex.tasks.map((t) => ({ ...t, id: crypto.randomUUID() }))); setPlan(null); setMode("own"); }}
+                  className="flow-press rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-left">
+                  <div className="text-sm font-semibold">{ex.label}</div>
+                  <div className="mt-0.5 text-xs text-neutral-500">{ex.hint} · <span className="font-grotesk">{ex.tasks.length}</span> งาน</div>
+                </button>
               ))}
             </div>
-          </div>
-          <TaskList tasks={tasks} onRemove={(id)=>setTasks(tasks.filter(t=>t.id!==id))} />
-          <TaskInput onAdd={(t)=>setTasks([...tasks, t])} />
+          ) : (
+            <>
+              {tasks.length === 0 && <div className="rounded-xl border border-dashed border-neutral-300 p-3 text-center text-xs text-neutral-400">ยังไม่มีงานวันนี้ — เพิ่มงานจริงของคุณด้านล่าง</div>}
+              <TaskList tasks={tasks} onRemove={(id) => setTasks(tasks.filter((t) => t.id !== id))} />
+              <TaskInput onAdd={(t) => setTasks([...tasks, t])} />
+            </>
+          )}
+
           <button data-tour="generate" onClick={generate} disabled={loading || !tasks.length}
             className="flow-press mt-auto rounded-2xl bg-[var(--flow-ink)] py-4 text-center text-base font-semibold text-white disabled:opacity-40">
             {loading ? "กำลังวางแผน..." : <>วางแผนวันให้ฉัน <span className="font-grotesk text-[var(--flow-lime)]">→</span></>}
@@ -98,31 +163,36 @@ export default function Home() {
       )}
 
       {tab === "plan" && <PlanPanel plan={plan} />}
+
       {tab === "map" && (
         <section className="mt-4 flex flex-col gap-3 flow-rise" data-tour="map">
-          <div className="text-[10px] uppercase tracking-widest text-neutral-400">route วันนี้</div>
+          <div className="text-[10px] uppercase tracking-widest text-neutral-400">route · {fmtHeader(selectedDate)}</div>
           {plan ? (
             <>
-              <FlowMap items={plan.plans.B} coords={coordsByTask} />
-              {mapsUrl(plan.plans.B) && (
-                <a href={mapsUrl(plan.plans.B)!} target="_blank" rel="noopener noreferrer"
+              <FlowMap items={plan.plans.B.schedule} coords={coordsByTask} />
+              {mapsUrl(plan.plans.B.schedule) && (
+                <a href={mapsUrl(plan.plans.B.schedule)!} target="_blank" rel="noopener noreferrer"
                   className="flow-press rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
                   นำทางใน Google Maps <span className="font-grotesk text-[var(--flow-lime)]">↗</span>
                 </a>
               )}
-              <ScoreCard plan={plan} />
+              <ScoreCard controlScore={plan.plans.B.controlScore} freeTimeMin={plan.plans.B.freeTimeMin} tip={plan.tip} />
             </>
           ) : <div className="text-sm text-neutral-400">วางแผนก่อนเพื่อดู route</div>}
         </section>
       )}
+
       {tab === "month" && (
         <section className="mt-4 flex flex-col gap-3 flow-rise" data-tour="month">
           <h2 className="text-xl font-bold">มิถุนายน <span className="font-grotesk">2569</span></h2>
-          <MonthGrid year={2026} month={5} load={monthLoad} selected={pickedDay ?? undefined}
-            onPick={(d)=>setPickedDay(d)} />
-          {pickedDay && <div className="rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-sm">วันที่ <span className="font-grotesk">{pickedDay}</span>: {monthLoad[pickedDay] ? "มีงานอยู่" : "ว่าง"}</div>}
-          <button data-tour="slot" onClick={()=>setSlotOpen(true)} className="flow-press rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
-            + มีงานใหม่ <span className="font-grotesk text-[var(--flow-lime)]">→</span>
+          <div className="text-xs text-neutral-500">แตะวันเพื่อดู/ใส่งานของวันนั้น · ขีดใต้วันคือความแน่น</div>
+          <MonthGrid year={YEAR} month={MONTH} load={monthLoad} selected={dayNumOf(selectedDate)} onPick={pickDay} />
+          <div className="rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-sm">
+            <b>{fmtHeader(selectedDate)}</b>: {tasks.length ? <><span className="font-grotesk">{tasks.length}</span> งาน</> : "ยังว่าง"}
+            <button onClick={() => setTab("input")} className="ml-2 text-xs font-semibold text-neutral-500 underline">เปิดดู</button>
+          </div>
+          <button data-tour="slot" onClick={() => setSlotOpen(true)} className="flow-press rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
+            + มีงานใหม่ หาวันให้ <span className="font-grotesk text-[var(--flow-lime)]">→</span>
           </button>
         </section>
       )}
@@ -130,8 +200,8 @@ export default function Home() {
       <SmartSlotSheet open={slotOpen} onOpenChange={setSlotOpen} monthLoad={monthLoad} />
       <GuidedTour />
       <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[420px] justify-around border-t border-neutral-200 bg-white py-3 text-xs">
-        {([["input","งาน"],["plan","แผน"],["map","แผนที่"],["month","เดือน"]] as [Tab,string][]).map(([k,l])=>(
-          <button key={k} data-tour={`nav-${k}`} onClick={()=>setTab(k)} className={tab===k?"font-semibold":"text-neutral-400"}>{l}</button>
+        {([["input", "งาน"], ["plan", "แผน"], ["map", "แผนที่"], ["month", "เดือน"]] as [Tab, string][]).map(([k, l]) => (
+          <button key={k} data-tour={`nav-${k}`} onClick={() => setTab(k)} className={tab === k ? "font-semibold" : "text-neutral-400"}>{l}</button>
         ))}
       </nav>
     </main>
@@ -142,21 +212,25 @@ function PlanPanel({ plan }: { plan: PlanResult | null }) {
   const [variant, setVariant] = useState<"A" | "B">("B");
   if (!plan) return <div className="mt-6 text-sm text-neutral-400">ยังไม่มีแผน กดวางแผนก่อน</div>;
   const isFallback = !!(plan as unknown as { _fallback?: boolean })?._fallback;
+  const cur: PlanVariant = plan.plans[variant];
   return (
     <section className="mt-4 flex flex-col gap-3" data-tour="plan">
       {isFallback && <div className="flow-fade text-[10px] text-neutral-400">โหมดสาธิต (offline)</div>}
       <div className="flow-pop flex items-center justify-between">
-        <span className="rounded-full bg-[var(--flow-lime)] px-3 py-1 text-xs font-semibold">คุมได้ <span className="font-grotesk">{plan.controlScore}%</span></span>
+        <span className="rounded-full bg-[var(--flow-lime)] px-3 py-1 text-xs font-semibold">คุมได้ <span className="font-grotesk">{cur.controlScore}%</span></span>
+        <span className="text-[10px] uppercase tracking-widest text-neutral-400">{variant === "B" ? "แผนเครียดน้อยสุด" : "แผนเร็วสุด"}</span>
       </div>
       <div className="flow-rise flex rounded-full border-[1.5px] border-[var(--flow-ink)] p-1 text-xs font-semibold" style={{ animationDelay: "60ms" }} data-tour="ab">
-        {(["B", "A"] as const).map(v => (
+        {(["B", "A"] as const).map((v) => (
           <button key={v} onClick={() => setVariant(v)} className={`flex-1 rounded-full py-1.5 transition-colors ${variant === v ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>
-            {v === "B" ? "เครียดน้อยสุด" : "เร็วสุด"}
+            {v === "B" ? "เครียดน้อยสุด" : "เร็วสุด"} <span className="font-grotesk text-[10px] opacity-70">{plan.plans[v].controlScore}%</span>
           </button>
         ))}
       </div>
-      <Timeline items={plan.plans[variant]} riskPoints={plan.riskPoints} />
-      <div className="flow-rise" style={{ animationDelay: "240ms" }}><ScoreCard plan={plan} /></div>
+      <Timeline items={cur.schedule} riskPoints={cur.riskPoints} />
+      <div className="flow-rise" style={{ animationDelay: "240ms" }}>
+        <ScoreCard controlScore={cur.controlScore} freeTimeMin={cur.freeTimeMin} tip={plan.tip} />
+      </div>
       <p className="flow-fade text-xs leading-relaxed text-neutral-600" style={{ animationDelay: "320ms" }}>{plan.summary}</p>
     </section>
   );

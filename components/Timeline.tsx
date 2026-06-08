@@ -1,7 +1,7 @@
 "use client";
-import type { PlanResult, ScheduleItem } from "@/lib/types";
+import type { ScheduleItem } from "@/lib/types";
 
-export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoints: PlanResult["riskPoints"] }) {
+export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoints: { time: string; reason: string }[] }) {
   // remount when the schedule changes (e.g. A/B toggle) so the reveal replays
   const replayKey = items.map((it) => it.start + it.end).join("|");
   return (

@@ -25,12 +25,18 @@ export const ScheduleItemSchema = z.object({
 
 export const RiskPointSchema = z.object({ time: z.string(), reason: z.string() });
 
-export const PlanResultSchema = z.object({
-  plans: z.object({ A: z.array(ScheduleItemSchema), B: z.array(ScheduleItemSchema) }),
+// Each plan variant carries its OWN score/risk so the A/B toggle shows
+// genuinely different numbers (B=เครียดน้อยสุด → higher control, A=เร็วสุด → lower).
+export const PlanVariantSchema = z.object({
+  schedule: z.array(ScheduleItemSchema),
+  controlScore: z.number(),   // 0-100
+  freeTimeMin: z.number(),
   riskScore: z.number(),
   riskPoints: z.array(RiskPointSchema),
-  controlScore: z.number(),
-  freeTimeMin: z.number(),
+});
+
+export const PlanResultSchema = z.object({
+  plans: z.object({ A: PlanVariantSchema, B: PlanVariantSchema }),
   summary: z.string(),
   tip: z.string(),
 });
@@ -45,5 +51,6 @@ export const SlotSuggestionSchema = z.object({
 
 export type Task = z.infer<typeof TaskSchema>;
 export type ScheduleItem = z.infer<typeof ScheduleItemSchema>;
+export type PlanVariant = z.infer<typeof PlanVariantSchema>;
 export type PlanResult = z.infer<typeof PlanResultSchema>;
 export type SlotSuggestion = z.infer<typeof SlotSuggestionSchema>;
