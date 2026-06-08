@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@font-face{font-family:'MiSans Thai';src:url('/fonts/MiSansThai-Normal.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'MiSans Thai';src:url('/fonts/MiSansThai-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'MiSans Thai';src:url('/fonts/MiSansThai-Semibold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'MiSans Thai';src:url('/fonts/MiSansThai-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+
+:root{
+  --flow-ink:#111111;
+  --flow-paper:#ffffff;
+  --flow-lime:#d6ff3f;
+  --flow-muted:#777777;
+  --flow-line:#111111;
+  --radius:12px;
+}
+html,body{background:var(--flow-paper);color:var(--flow-ink)}
+/* Thai = MiSans, latin/number = Space Grotesk. Thai ALWAYS MiSans. */
+body{font-family:'MiSans Thai',system-ui,sans-serif}
+.font-grotesk{font-family:'Space Grotesk','MiSans Thai',sans-serif}
