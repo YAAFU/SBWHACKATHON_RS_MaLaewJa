@@ -23,7 +23,7 @@ export default function Home() {
     <main className="mx-auto flex min-h-screen max-w-[420px] flex-col px-4 pb-24 pt-5">
       <header className="flex items-center justify-between">
         <div className="font-grotesk text-xl font-bold tracking-tight">flow<span className="text-[var(--flow-lime)]">_</span></div>
-        <div className="font-grotesk text-[10px] uppercase tracking-widest text-neutral-400">จ. 8 มิ.ย.</div>
+        <div className="text-[10px] uppercase tracking-widest text-neutral-400">จ. <span className="font-grotesk">8</span> มิ.ย.</div>
       </header>
 
       {tab === "input" && (
