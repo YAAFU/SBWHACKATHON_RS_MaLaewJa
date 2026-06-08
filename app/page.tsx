@@ -32,7 +32,6 @@ const STORE_KEY = "flow_tasks_v1";
 export default function Home() {
   const [tasksByDay, setTasksByDay] = useState<Record<string, Task[]>>({});
   const [selectedDate, setSelectedDate] = useState<string>(dateOf(9));
-  const [mode, setMode] = useState<"example" | "own">("example");
   const [plan, setPlan] = useState<PlanResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<Tab>("input");
@@ -47,7 +46,6 @@ export default function Home() {
         const v = JSON.parse(raw);
         if (v?.tasksByDay) setTasksByDay(v.tasksByDay);
         if (v?.selectedDate) setSelectedDate(v.selectedDate);
-        if (v?.tasksByDay && Object.keys(v.tasksByDay).length) setMode("own");
       }
     } catch { /* ignore */ }
   }, []);
@@ -93,7 +91,6 @@ export default function Home() {
     setSelectedDate(dateOf(day));
     setPlan(null);
     setEditingId(null);
-    setMode((tasksByDay[dateOf(day)]?.length ?? 0) ? "own" : "example");
     setTab("input");
   }
 
@@ -130,31 +127,24 @@ export default function Home() {
             <button onClick={() => setTab("month")} className="text-xs font-semibold text-neutral-500 underline">เปลี่ยนวัน</button>
           </div>
 
-          {/* mode switch */}
-          <Segmented value={mode} onChange={setMode}
-            options={[{ value: "example", label: "ลองตัวอย่าง" }, { value: "own", label: "ใส่งานเอง" }]} />
+          <TaskList tasks={tasks} editingId={editingId} onEdit={(id) => setEditingId(id)}
+            onRemove={(id) => { setTasks(tasks.filter((t) => t.id !== id)); if (editingId === id) setEditingId(null); }} />
+          <TaskInput onAdd={(t) => setTasks([...tasks, t])}
+            editing={editingId ? tasks.find((t) => t.id === editingId) ?? null : null}
+            onSave={(t) => { setTasks(tasks.map((x) => (x.id === t.id ? t : x))); setEditingId(null); }}
+            onCancel={() => setEditingId(null)} />
 
-          {mode === "example" ? (
-            <div className="flex flex-col gap-2">
-              <div className="text-xs text-neutral-500">เลือกชุดตัวอย่าง แล้วระบบจะใส่งานลงวันนี้ให้</div>
-              {EXAMPLE_SETS.map((ex) => (
-                <button key={ex.id} onClick={() => { setTasks(ex.tasks.map((t) => ({ ...t, id: crypto.randomUUID() }))); setPlan(null); setMode("own"); }}
-                  className="flow-press rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-left">
-                  <div className="text-sm font-semibold">{ex.label}</div>
-                  <div className="mt-0.5 text-xs text-neutral-500">{ex.hint} · <span className="font-grotesk">{ex.tasks.length}</span> งาน</div>
-                </button>
-              ))}
+          {/* small optional examples — only when the day is still empty, just to show the idea */}
+          {tasks.length === 0 && (
+            <div className="flex flex-col gap-1.5">
+              <div className="text-[11px] text-neutral-400">ไม่รู้จะเริ่มยังไง? ลองตัวอย่าง:</div>
+              <div className="flex flex-wrap gap-1.5">
+                {EXAMPLE_SETS.map((ex) => (
+                  <button key={ex.id} onClick={() => { setTasks(ex.tasks.map((t) => ({ ...t, id: crypto.randomUUID() }))); setPlan(null); }}
+                    className="flow-press rounded-full border border-neutral-300 px-2.5 py-1 text-xs text-neutral-500">{ex.label}</button>
+                ))}
+              </div>
             </div>
-          ) : (
-            <>
-              {tasks.length === 0 && <div className="rounded-xl border border-dashed border-neutral-300 p-3 text-center text-xs text-neutral-400">ยังไม่มีงานวันนี้ — เพิ่มงานจริงของคุณด้านล่าง</div>}
-              <TaskList tasks={tasks} editingId={editingId} onEdit={(id) => setEditingId(id)}
-                onRemove={(id) => { setTasks(tasks.filter((t) => t.id !== id)); if (editingId === id) setEditingId(null); }} />
-              <TaskInput onAdd={(t) => setTasks([...tasks, t])}
-                editing={editingId ? tasks.find((t) => t.id === editingId) ?? null : null}
-                onSave={(t) => { setTasks(tasks.map((x) => (x.id === t.id ? t : x))); setEditingId(null); }}
-                onCancel={() => setEditingId(null)} />
-            </>
           )}
 
           <button data-tour="generate" onClick={generate} disabled={loading || !tasks.length}
