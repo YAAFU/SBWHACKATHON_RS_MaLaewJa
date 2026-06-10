@@ -11,6 +11,12 @@ export type DocMeta = {
 // whitelist of readable reference docs under /docs (skips superpowers/ internals)
 export const DOCS: DocMeta[] = [
   {
+    slug: "changelog",
+    title: "บันทึกการแก้ไข",
+    desc: "แอปเปลี่ยนอะไรไปบ้าง เรียงจากใหม่ไปเก่า",
+    file: "changelog.md",
+  },
+  {
     slug: "project-concept",
     title: "แนวคิดโปรเจกต์",
     desc: "ปัญหา · งานวิจัย · solution ของ Flow",

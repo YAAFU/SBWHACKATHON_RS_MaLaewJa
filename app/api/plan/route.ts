@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { client, MODEL, extractJson } from "@/lib/claude";
 import { PlanResultSchema, TaskSchema, type Task } from "@/lib/types";
 import { FALLBACK_PLAN } from "@/lib/fixtures";
+import { controlBreakdown, freeTimeMin } from "@/lib/score";
 import { durationTable } from "@/lib/osrm";
 import { z } from "zod";
 
@@ -16,6 +17,8 @@ const SYSTEM = `คุณคือ Flow ผู้ช่วยวางแผน�
 - B = เครียดน้อยสุด (เว้น buffer มากขึ้น เลี่ยงช่วงแน่น) → controlScore สูงกว่า, riskScore ต่ำกว่า, จุดเสี่ยงน้อยกว่า
 แต่ละแผนมี controlScore (0-100 ความรู้สึกคุมได้) freeTimeMin riskScore (0-100) และ riskPoints ของตัวเอง - B ต้อง controlScore สูงกว่า A เสมอ (สะท้อนว่าผ่อนคลายกว่า)
 summary + tip เป็นภาพรวมเปรียบเทียบ 2 แผน ภาษาไทยเป็นกันเอง
+ใน summary/tip ห้ามเรียก "แผน A" หรือ "แผน B" - ให้เรียก "แผนเร็วสุด" และ "แผนเครียดน้อยสุด" เท่านั้น
+ถ้ามีช่องว่างยาวระหว่างงาน ให้บอกใน tip ว่าพักได้ช่วงไหน (ระบุเวลา)
 ตอบกลับเป็น JSON เท่านั้น ตาม schema ที่กำหนด ห้ามมีข้อความอื่นนอก JSON`;
 
 function userPrompt(tasks: Task[], travelBlock: string) {
@@ -107,6 +110,13 @@ export async function POST(req: NextRequest) {
     const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     if (msg.stop_reason === "max_tokens") console.error("[plan] response hit max_tokens (truncated JSON)");
     const parsed = PlanResultSchema.parse(extractJson(text));
+    // override the model's scores with the deterministic formula so the
+    // numbers users see are explainable (matches the breakdown in ScoreCard)
+    for (const k of ["A", "B"] as const) {
+      const v = parsed.plans[k];
+      v.controlScore = controlBreakdown(v.schedule, v.riskPoints).score;
+      v.freeTimeMin = freeTimeMin(v.schedule);
+    }
     return NextResponse.json(parsed);
   } catch (e) {
     // demo must survive: fall back to fixture - but log WHY so we can fix it

@@ -44,6 +44,8 @@ export default function Home() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [inputMode, setInputMode] = useState<"list" | "text">("list");
   const [plannedSig, setPlannedSig] = useState<string>("");
+  const [labelByDay, setLabelByDay] = useState<Record<string, string>>({});
+  const [scoreByDay, setScoreByDay] = useState<Record<string, number>>({});
 
   // persist per-browser (no DB needed for the demo - each person's device keeps their own tasks)
   useEffect(() => {
@@ -53,12 +55,14 @@ export default function Home() {
         const v = JSON.parse(raw);
         if (v?.tasksByDay) setTasksByDay(v.tasksByDay);
         if (v?.selectedDate) setSelectedDate(v.selectedDate);
+        if (v?.labelByDay) setLabelByDay(v.labelByDay);
+        if (v?.scoreByDay) setScoreByDay(v.scoreByDay);
       }
     } catch { /* ignore */ }
   }, []);
   useEffect(() => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ tasksByDay, selectedDate })); } catch { /* ignore */ }
-  }, [tasksByDay, selectedDate]);
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ tasksByDay, selectedDate, labelByDay, scoreByDay })); } catch { /* ignore */ }
+  }, [tasksByDay, selectedDate, labelByDay, scoreByDay]);
 
   const tasks = tasksByDay[selectedDate] ?? [];
   const setTasks = (next: Task[]) => setTasksByDay((m) => ({ ...m, [selectedDate]: next }));
@@ -69,6 +73,10 @@ export default function Home() {
     if (!date.startsWith(`${YEAR}-06`) || !ts.length) return;
     const mins = ts.reduce((s, t) => s + t.durationMin, 0);
     monthLoad[dayNumOf(date)] = Math.min(1, mins / (16 * 60));
+  });
+  const monthLabels: Record<number, string> = {};
+  Object.entries(labelByDay).forEach(([date, l]) => {
+    if (date.startsWith(`${YEAR}-06`) && l.trim()) monthLabels[dayNumOf(date)] = l.trim();
   });
 
   const coordsByTask: Record<string, { lat: number; lng: number }> = {};
@@ -94,6 +102,25 @@ export default function Home() {
     return u;
   }
 
+  // recurring template: copy today's tasks to every still-empty weekday this month
+  function repeatWeekdays() {
+    const days = new Date(YEAR, MONTH + 1, 0).getDate();
+    setTasksByDay((m) => {
+      const next = { ...m };
+      let filled = 0;
+      for (let d = 1; d <= days; d++) {
+        const date = dateOf(d);
+        if (date === selectedDate) continue;
+        const dow = new Date(YEAR, MONTH, d).getDay();
+        if (dow === 0 || dow === 6) continue;
+        if ((next[date] ?? []).length) continue;
+        next[date] = tasks.map((t) => ({ ...t, id: crypto.randomUUID() }));
+        filled++;
+      }
+      return filled ? next : m;
+    });
+  }
+
   function pickDay(day: number) {
     setSelectedDate(dateOf(day));
     setPlan(null);
@@ -105,7 +132,10 @@ export default function Home() {
     setLoading(true);
     try {
       const r = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tasks }) });
-      setPlan(await r.json());
+      const p: PlanResult & { _fallback?: boolean } = await r.json();
+      setPlan(p);
+      // keep a per-day score history (B = the default low-stress plan)
+      if (!p._fallback && p?.plans?.B) setScoreByDay((m) => ({ ...m, [selectedDate]: p.plans.B.controlScore }));
     } catch {
       setPlan({ ...FALLBACK_PLAN, _fallback: true } as PlanResult);
     } finally {
@@ -162,6 +192,13 @@ export default function Home() {
                 onSave={(t) => { setTasks(tasks.map((x) => (x.id === t.id ? t : x))); setEditingId(null); }}
                 onCancel={() => setEditingId(null)} />
 
+              {tasks.length > 0 && (
+                <button onClick={repeatWeekdays}
+                  className="flow-press flex items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-neutral-300 py-2 text-xs font-medium text-neutral-500">
+                  <RefreshCw size={12} /> ใช้ตารางนี้ซ้ำทุก จ–ศ ทั้งเดือน (เฉพาะวันที่ยังว่าง)
+                </button>
+              )}
+
               {/* small optional examples - always available, subtle */}
               <div className="flex flex-col gap-1.5">
                 <div className="text-[11px] text-neutral-400">{tasks.length ? "เริ่มใหม่ด้วยตัวอย่าง:" : "ไม่รู้จะเริ่มยังไง? ลองตัวอย่าง:"}</div>
@@ -202,7 +239,8 @@ export default function Home() {
                   นำทางใน Google Maps <ArrowUpRight size={16} className="text-[var(--flow-lime)]" />
                 </a>
               )}
-              <ScoreCard controlScore={plan.plans.B.controlScore} freeTimeMin={plan.plans.B.freeTimeMin} tip={plan.tip} />
+              <ScoreCard controlScore={plan.plans.B.controlScore} freeTimeMin={plan.plans.B.freeTimeMin} tip={plan.tip}
+                schedule={plan.plans.B.schedule} riskPoints={plan.plans.B.riskPoints} />
             </>
           ) : <div className="text-sm text-neutral-400">วางแผนก่อนเพื่อดู route</div>}
         </section>
@@ -212,10 +250,17 @@ export default function Home() {
         <section className="mt-4 flex flex-col gap-3 flow-rise" data-tour="month">
           <h2 className="text-xl font-bold">มิถุนายน <span className="font-grotesk">2569</span></h2>
           <div className="text-xs text-neutral-500">แตะวันเพื่อดู/ใส่งานของวันนั้น · ขีดใต้วันคือความแน่น</div>
-          <MonthGrid year={YEAR} month={MONTH} load={monthLoad} selected={dayNumOf(selectedDate)} onPick={pickDay} />
-          <div className="rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-sm">
-            <b>{fmtHeader(selectedDate)}</b>: {tasks.length ? <><span className="font-grotesk">{tasks.length}</span> งาน</> : "ยังว่าง"}
-            <button onClick={() => setTab("input")} className="ml-2 text-xs font-semibold text-neutral-500 underline">เปิดดู</button>
+          <MonthGrid year={YEAR} month={MONTH} load={monthLoad} selected={dayNumOf(selectedDate)} onPick={pickDay} labels={monthLabels} />
+          <div className="flex flex-col gap-2 rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3 text-sm">
+            <div>
+              <b>{fmtHeader(selectedDate)}</b>: {tasks.length ? <><span className="font-grotesk">{tasks.length}</span> งาน</> : "ยังว่าง"}
+              {scoreByDay[selectedDate] != null && <> · คุมเวลาได้ <span className="font-grotesk font-semibold">{scoreByDay[selectedDate]}%</span></>}
+              <button onClick={() => setTab("input")} className="ml-2 text-xs font-semibold text-neutral-500 underline">เปิดดู</button>
+            </div>
+            <input value={labelByDay[selectedDate] ?? ""} maxLength={20}
+              onChange={(e) => setLabelByDay((m) => ({ ...m, [selectedDate]: e.target.value }))}
+              placeholder="ติดป้ายวันนี้ เช่น วันประชุมหลายที่"
+              className="w-full rounded-lg border border-neutral-300 px-2.5 py-1.5 text-xs outline-none focus:border-[var(--flow-ink)] placeholder:text-neutral-400" />
           </div>
           <button data-tour="slot" onClick={() => setSlotOpen(true)} className="flow-press flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
             <Plus size={16} className="text-[var(--flow-lime)]" /> มีงานใหม่ หาวันให้
@@ -269,7 +314,8 @@ function PlanPanel({ plan, stale, onRegenerate }: { plan: PlanResult | null; sta
       </div>
       <Timeline items={cur.schedule} riskPoints={cur.riskPoints} />
       <div className="flow-rise" style={{ animationDelay: "240ms" }}>
-        <ScoreCard controlScore={cur.controlScore} freeTimeMin={cur.freeTimeMin} tip={plan.tip} />
+        <ScoreCard controlScore={cur.controlScore} freeTimeMin={cur.freeTimeMin} tip={plan.tip}
+          schedule={cur.schedule} riskPoints={cur.riskPoints} />
       </div>
       <p className="flow-fade text-xs leading-relaxed text-neutral-600" style={{ animationDelay: "320ms" }}>{plan.summary}</p>
     </section>

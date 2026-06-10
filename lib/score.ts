@@ -16,3 +16,25 @@ export function freeTimeMin(items: ScheduleItem[]): number {
 export function dayLoadHeat(items: ScheduleItem[]): number {
   return Math.min(1, busyMin(items) / (WAKE_END - WAKE_START));
 }
+
+// Transparent control-score: start at 100, subtract explainable penalties.
+// Replaces the model's made-up number so the same schedule always scores the same.
+export type ScorePart = { label: string; delta: number };
+export function controlBreakdown(items: ScheduleItem[], riskPoints: { time: string; reason: string }[]): { score: number; parts: ScorePart[] } {
+  const busy = busyMin(items);
+  const travel = items.reduce((s, it) => s + it.travelFromPrevMin, 0);
+  const loadRatio = busy / (WAKE_END - WAKE_START);
+  const parts: ScorePart[] = [];
+
+  const loadPenalty = Math.round(Math.max(0, loadRatio - 0.5) * 60);
+  if (loadPenalty > 0) parts.push({ label: `วันแน่น (ใช้เวลา ${Math.round(loadRatio * 100)}% ของวัน)`, delta: -loadPenalty });
+
+  const riskPenalty = Math.min(21, riskPoints.length * 7);
+  if (riskPenalty > 0) parts.push({ label: `จุดเสี่ยงเครียด ${riskPoints.length} จุด`, delta: -riskPenalty });
+
+  const travelPenalty = Math.min(15, Math.round(Math.max(0, travel - 60) / 6));
+  if (travelPenalty > 0) parts.push({ label: `เดินทางรวม ${travel} นาที`, delta: -travelPenalty });
+
+  const score = Math.max(35, Math.min(98, 100 + parts.reduce((s, p) => s + p.delta, 0)));
+  return { score, parts };
+}

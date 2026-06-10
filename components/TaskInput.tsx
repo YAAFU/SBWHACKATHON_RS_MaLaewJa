@@ -6,6 +6,12 @@ import { BKK_PLACES } from "@/lib/places";
 import { LocationPicker } from "@/components/LocationPicker";
 
 const PRIORITIES = [["high", "สำคัญมาก"], ["normal", "ปกติ"], ["flex", "ยืดได้"]] as const;
+
+function endOf(start: string, durMin: number): string {
+  const [h, m] = start.split(":").map(Number);
+  const t = (h * 60 + m + (Number.isFinite(durMin) ? durMin : 0)) % (24 * 60);
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
 type Picked = { name: string; lat?: number; lng?: number };
 type Hit = { name: string; lat: number; lng: number };
 
@@ -112,11 +118,13 @@ export function TaskInput({ onAdd, editing, onSave, onCancel }:
         initial={place.lat != null && place.lng != null ? { lat: place.lat, lng: place.lng } : undefined}
         onPick={(l) => { setPlace({ name: l.name, lat: l.lat, lng: l.lng }); setPickerOpen(false); setLocOpen(false); }} />
 
-      <div className="flex items-center gap-3 text-sm">
-        <label className="flex items-center gap-1.5"><span className="text-xs text-neutral-400">เวลา</span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+        <label className="flex items-center gap-1.5"><span className="text-xs text-neutral-400">เริ่ม</span>
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="font-grotesk rounded-lg border border-[var(--flow-ink)] px-2 py-1 text-sm" /></label>
-        <label className="flex items-center gap-1.5"><span className="text-xs text-neutral-400">นาที</span>
-          <input type="number" value={dur} min={15} step={15} onChange={(e) => setDur(+e.target.value)} className="font-grotesk w-16 rounded-lg border border-[var(--flow-ink)] px-2 py-1 text-sm" /></label>
+        <label className="flex items-center gap-1.5"><span className="text-xs text-neutral-400">ใช้เวลา</span>
+          <input type="number" value={dur} min={15} step={15} onChange={(e) => setDur(+e.target.value)} className="font-grotesk w-16 rounded-lg border border-[var(--flow-ink)] px-2 py-1 text-sm" />
+          <span className="text-xs text-neutral-400">นาที</span></label>
+        <span className="text-xs text-neutral-500">เสร็จ ~<span className="font-grotesk">{endOf(time, dur)}</span></span>
       </div>
 
       <div className="flex gap-1.5">

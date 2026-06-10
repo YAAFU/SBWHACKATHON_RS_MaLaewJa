@@ -1,6 +1,14 @@
 "use client";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Coffee } from "lucide-react";
 import type { ScheduleItem } from "@/lib/types";
+
+const toMin = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+// free gap between the previous task's end (+travel) and this task's start
+function gapBefore(items: ScheduleItem[], i: number): number {
+  if (i === 0) return 0;
+  const gap = toMin(items[i].start) - toMin(items[i - 1].end) - items[i].travelFromPrevMin;
+  return gap >= 20 && gap < 600 ? gap : 0; // ignore tiny gaps and midnight wraps
+}
 
 export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoints: { time: string; reason: string }[] }) {
   // remount when the schedule changes (e.g. A/B toggle) so the reveal replays
@@ -9,6 +17,12 @@ export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoi
     <div key={replayKey} className="flex flex-col">
       {items.map((it, i) => (
         <div key={it.taskId + i} className="flow-rise" style={{ animationDelay: `${i * 90}ms` }}>
+          {gapBefore(items, i) > 0 && (
+            <div className="flex items-center gap-1.5 py-1.5 pl-1.5 text-[10.5px] text-neutral-500">
+              <Coffee size={12} className="shrink-0" />
+              ว่าง ~<span className="font-grotesk">{gapBefore(items, i)}</span> นาที · พักได้
+            </div>
+          )}
           {it.travelFromPrevMin > 0 && (
             <div className="flex items-center gap-1.5 py-1.5 pl-1.5 text-[10.5px] text-neutral-500">
               <span className="inline-block h-3.5 w-0.5 bg-[repeating-linear-gradient(#ccc_0_3px,transparent_3px_6px)]" />
