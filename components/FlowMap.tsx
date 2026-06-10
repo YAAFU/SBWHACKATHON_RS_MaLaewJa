@@ -10,19 +10,45 @@ const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"; /
 type Stop = { label: string; lat?: number; lng?: number; travelFromPrevMin: number; start: string; end: string };
 type Leg = { durationMin: number; distanceKm: number };
 
+// names already geocoded this session (null = Nominatim couldn't find it either)
+const geoCache = new Map<string, { lat: number; lng: number } | null>();
+
 export function FlowMap({ items, coords }: { items: ScheduleItem[]; coords?: Record<string, { lat: number; lng: number }> }) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState(-1); // -1 = overview, else stop index
   const [legs, setLegs] = useState<Leg[]>([]);
+  const [, setGeoVersion] = useState(0); // bump to re-render when geoCache gains entries
 
   // keep EVERY schedule item so stop numbers always match the plan order -
   // unresolved places just have no pin instead of silently shifting the numbering
   const stops: Stop[] = items.map((it) => {
-    const p = coords?.[it.taskId] ?? resolvePlace(it.placeLabel);
+    const p = coords?.[it.taskId] ?? resolvePlace(it.placeLabel) ?? geoCache.get(it.placeLabel) ?? undefined;
     return { label: it.placeLabel, lat: p?.lat, lng: p?.lng, travelFromPrevMin: it.travelFromPrevMin, start: it.start, end: it.end };
   });
+
+  // names neither the task coords nor the built-in list know → ask Nominatim once
+  useEffect(() => {
+    const unknown = stops
+      .filter((s) => s.lat == null && s.label.trim().length >= 2 && !geoCache.has(s.label))
+      .map((s) => s.label);
+    if (unknown.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      for (const label of [...new Set(unknown)]) {
+        try {
+          const r = await fetch(`/api/geocode?q=${encodeURIComponent(label)}`);
+          const hits = (await r.json()) as { lat: number; lng: number }[];
+          geoCache.set(label, hits[0] ? { lat: hits[0].lat, lng: hits[0].lng } : null);
+        } catch {
+          geoCache.set(label, null);
+        }
+      }
+      if (!cancelled) setGeoVersion((v) => v + 1);
+    })();
+    return () => { cancelled = true; };
+  }, [JSON.stringify(stops.map((s) => [s.label, s.lat == null]))]);
   const located = stops
     .map((s, i) => (s.lat != null && s.lng != null ? { i, lat: s.lat, lng: s.lng } : null))
     .filter((x): x is { i: number; lat: number; lng: number } => x !== null);
@@ -130,7 +156,7 @@ export function FlowMap({ items, coords }: { items: ScheduleItem[]; coords?: Rec
             </div>
           )}
           {cur.lat == null && (
-            <div className="mt-1 text-xs text-amber-600">ไม่รู้พิกัดของ “{cur.label}” - แตะแก้งานแล้วเลือกสถานที่จริงเพื่อปักหมุด</div>
+            <div className="mt-1 text-xs text-amber-600">ค้นพิกัดของ “{cur.label}” ไม่เจอ - แตะแก้งานแล้วเลือกสถานที่จากช่องค้นหาเพื่อปักหมุด</div>
           )}
         </div>
       ) : (

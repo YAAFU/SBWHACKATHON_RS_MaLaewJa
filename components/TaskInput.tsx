@@ -122,9 +122,21 @@ export function TaskInput({ onAdd, editing, onSave, onCancel }:
         <label className="flex items-center gap-1.5"><span className="text-xs text-neutral-400">เริ่ม</span>
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="font-grotesk rounded-lg border border-[var(--flow-ink)] px-2 py-1 text-sm" /></label>
         <label className="flex items-center gap-1.5"><span className="text-xs text-neutral-400">ใช้เวลา</span>
-          <input type="number" value={dur} min={15} step={15} onChange={(e) => setDur(+e.target.value)} className="font-grotesk w-16 rounded-lg border border-[var(--flow-ink)] px-2 py-1 text-sm" />
+          <input type="number" value={Math.floor(dur / 60)} min={0} max={23}
+            onChange={(e) => setDur(Math.max(0, +e.target.value) * 60 + (dur % 60))}
+            className="font-grotesk w-12 rounded-lg border border-[var(--flow-ink)] px-2 py-1 text-sm" />
+          <span className="text-xs text-neutral-400">ชม</span>
+          <input type="number" value={dur % 60} min={0} max={59} step={15}
+            onChange={(e) => setDur(Math.floor(dur / 60) * 60 + Math.min(59, Math.max(0, +e.target.value)))}
+            className="font-grotesk w-14 rounded-lg border border-[var(--flow-ink)] px-2 py-1 text-sm" />
           <span className="text-xs text-neutral-400">นาที</span></label>
         <span className="text-xs text-neutral-500">เสร็จ ~<span className="font-grotesk">{endOf(time, dur)}</span></span>
+      </div>
+      <div className="-mt-1 flex flex-wrap gap-1.5">
+        {([["30 นาที", 30], ["1 ชม", 60], ["2 ชม", 120], ["ครึ่งวัน (4 ชม)", 240]] as const).map(([l, v]) => (
+          <button key={v} onClick={() => setDur(v)}
+            className={`rounded-full border px-2.5 py-1 text-xs ${dur === v ? "border-[var(--flow-ink)] bg-[var(--flow-ink)] text-white" : "border-neutral-300 text-neutral-500"}`}>{l}</button>
+        ))}
       </div>
 
       <div className="flex gap-1.5">

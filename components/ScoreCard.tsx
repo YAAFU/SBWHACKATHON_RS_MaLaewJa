@@ -11,8 +11,9 @@ const fmtMin = (min: number) => {
   return <><span className="font-grotesk">{h}</span> ชม <span className="font-grotesk">{m}</span> นาที</>;
 };
 
-export function ScoreCard({ controlScore, freeTimeMin, tip, schedule, riskPoints }:
-  { controlScore: number; freeTimeMin: number; tip: string; schedule?: ScheduleItem[]; riskPoints?: { time: string; reason: string }[] }) {
+export function ScoreCard({ controlScore, freeTimeMin, tip, schedule, riskPoints, planLabel, altPlan }:
+  { controlScore: number; freeTimeMin: number; tip: string; schedule?: ScheduleItem[]; riskPoints?: { time: string; reason: string }[];
+    planLabel?: string; altPlan?: { label: string; score: number; onSwitch: () => void } }) {
   const [showWhy, setShowWhy] = useState(false);
   const breakdown = schedule ? controlBreakdown(schedule, riskPoints ?? []) : null;
   // grow the bar from 0 → controlScore on mount / when score changes
@@ -26,7 +27,7 @@ export function ScoreCard({ controlScore, freeTimeMin, tip, schedule, riskPoints
     <div className="rounded-2xl border-[1.5px] border-[var(--flow-ink)] p-3.5">
       <div className="flex items-end justify-between">
         <div>
-          <div className="text-[10px] uppercase tracking-widest text-neutral-400">คะแนนคุมเวลา</div>
+          <div className="text-[10px] uppercase tracking-widest text-neutral-400">คะแนนคุมเวลา{planLabel ? ` · ${planLabel}` : ""}</div>
           <div className="font-grotesk text-4xl font-bold leading-none">
             {controlScore}<span className="text-base">%</span>
           </div>
@@ -62,6 +63,13 @@ export function ScoreCard({ controlScore, freeTimeMin, tip, schedule, riskPoints
             </div>
           )}
         </div>
+      )}
+      {altPlan && (
+        <button onClick={altPlan.onSwitch}
+          className="flow-press mt-2 flex w-full items-center justify-between rounded-xl border border-dashed border-neutral-300 px-2.5 py-1.5 text-[11px] text-neutral-500">
+          <span>อยากดูอีกแบบ? สลับเป็น<span className="font-semibold text-[var(--flow-ink)]">{altPlan.label}</span></span>
+          <span className="font-grotesk font-semibold">{altPlan.score}% ↗</span>
+        </button>
       )}
       <div className="mt-2 flex items-start gap-1.5 text-xs text-neutral-600"><Lightbulb size={14} className="mt-0.5 shrink-0 text-[var(--flow-ink)]" /><span>{tip}</span></div>
     </div>

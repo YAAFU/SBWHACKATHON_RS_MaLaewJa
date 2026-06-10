@@ -306,6 +306,7 @@ function PlanPanel({ plan, stale, onRegenerate }: { plan: PlanResult | null; sta
         <span className="text-[10px] uppercase tracking-widest text-neutral-400">{variant === "B" ? "แผนเครียดน้อยสุด" : "แผนเร็วสุด"}</span>
       </div>
       <div className="flow-rise" style={{ animationDelay: "60ms" }} data-tour="ab">
+        <div className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-neutral-400">เลือกแผนเองได้ · แตะสลับ</div>
         <Segmented value={variant} onChange={setVariant}
           options={[
             { value: "B", label: <>เครียดน้อยสุด <span className="font-grotesk text-[10px] opacity-70">{plan.plans.B.controlScore}%</span></> },
@@ -315,7 +316,13 @@ function PlanPanel({ plan, stale, onRegenerate }: { plan: PlanResult | null; sta
       <Timeline items={cur.schedule} riskPoints={cur.riskPoints} />
       <div className="flow-rise" style={{ animationDelay: "240ms" }}>
         <ScoreCard controlScore={cur.controlScore} freeTimeMin={cur.freeTimeMin} tip={plan.tip}
-          schedule={cur.schedule} riskPoints={cur.riskPoints} />
+          schedule={cur.schedule} riskPoints={cur.riskPoints}
+          planLabel={variant === "B" ? "แผนเครียดน้อยสุด" : "แผนเร็วสุด"}
+          altPlan={{
+            label: variant === "B" ? "แผนเร็วสุด" : "แผนเครียดน้อยสุด",
+            score: plan.plans[variant === "B" ? "A" : "B"].controlScore,
+            onSwitch: () => setVariant((v) => (v === "B" ? "A" : "B")),
+          }} />
       </div>
       <p className="flow-fade text-xs leading-relaxed text-neutral-600" style={{ animationDelay: "320ms" }}>{plan.summary}</p>
     </section>

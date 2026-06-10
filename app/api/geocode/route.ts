@@ -32,6 +32,22 @@ export async function GET(req: NextRequest) {
 
   const q = req.nextUrl.searchParams.get("q")?.trim();
   if (!q || q.length < 2) return NextResponse.json([] as Hit[]);
+
+  // Nominatim is strict with long Thai names ("คณะวิศวกรรมศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย"
+  // finds nothing, "จุฬาลงกรณ์มหาวิทยาลัย" does) - so when the full query misses,
+  // retry with leading/trailing words dropped until something hits
+  const toks = q.split(/\s+/).filter(Boolean);
+  const candidates = [q];
+  for (let i = 1; i < toks.length; i++) candidates.push(toks.slice(i).join(" "));
+  for (let i = toks.length - 1; i >= 1; i--) candidates.push(toks.slice(0, i).join(" "));
+  for (const cand of [...new Set(candidates)].slice(0, 4)) {
+    const hits = await searchNominatim(cand);
+    if (hits.length) return NextResponse.json(hits);
+  }
+  return NextResponse.json([] as Hit[]);
+}
+
+async function searchNominatim(q: string): Promise<Hit[]> {
   const url = new URL("https://nominatim.openstreetmap.org/search");
   url.searchParams.set("q", q);
   url.searchParams.set("format", "jsonv2");
@@ -46,15 +62,14 @@ export async function GET(req: NextRequest) {
       // cache identical lookups a bit to be gentle on Nominatim
       next: { revalidate: 3600 },
     });
-    if (!r.ok) return NextResponse.json([] as Hit[]);
+    if (!r.ok) return [];
     const data = (await r.json()) as Array<{ display_name: string; name?: string; lat: string; lon: string }>;
-    const hits: Hit[] = data.map((d) => ({
+    return data.map((d) => ({
       name: d.name || d.display_name.split(",")[0],
       lat: Number(d.lat),
       lng: Number(d.lon),
     }));
-    return NextResponse.json(hits);
   } catch {
-    return NextResponse.json([] as Hit[]);
+    return [];
   }
 }
