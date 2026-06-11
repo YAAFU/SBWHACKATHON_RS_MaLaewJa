@@ -29,6 +29,12 @@ export const DOCS: DocMeta[] = [
     file: "submission-form.md",
   },
   {
+    slug: "feedback-finalize",
+    title: "Feedback ก่อนส่งฟอร์ม",
+    desc: "จุดที่ docx ยังไม่ตรง ต้องแก้ก่อนส่ง",
+    file: "feedback-finalize.md",
+  },
+  {
     slug: "hackathon-brief",
     title: "รายละเอียดงาน HacKaTech",
     desc: "กติกา · Track · กำหนดการ · เกณฑ์คัดเลือก",
