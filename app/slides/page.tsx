@@ -28,6 +28,7 @@ type Slide = {
   shot?: string;                                // github repo screenshot
   qr?: string;                                  // qr code image
   repo?: string;                                // repo url text
+  link?: string;                                // prominent site badge text
   gallery?: string[];                           // collage of photos (2-4)
   footer?: React.ReactNode;
 };
@@ -105,7 +106,9 @@ const SLIDES: Slide[] = [
     kind: "cover",
     kicker: "Working Prototype",
     title: "Demo",
-    lead: <>ใช้งานได้จริงแล้ววันนี้ที่ <G>flow.nsys.site</G></>,
+    lead: "ใช้งานได้จริงแล้ววันนี้ที่",
+    link: "flow.nsys.site",
+    qr: "https://cdn.nsys.site/d5683b.png",
     phoneBg: true,
   },
   {
@@ -232,8 +235,17 @@ function SlideView({ s, n, mini }: { s: Slide; n: number; mini?: boolean }) {
           </>
         )}
         {s.kicker && <div className={`relative inline-block bg-[var(--flow-lime)] font-bold text-[var(--flow-ink)] ${mini ? "px-1.5 py-0.5 text-[7px]" : "px-2 py-1 text-sm sm:text-lg"}`}>{s.kicker}</div>}
-        <h2 className={`relative font-bold leading-[1.02] tracking-tight ${mini ? "text-xl" : "text-6xl sm:text-8xl"}`}>{s.title}</h2>
+        <h2 className={`relative font-black leading-[1.02] tracking-tight ${mini ? "text-xl" : "text-6xl sm:text-8xl"}`}>{s.title}</h2>
         {s.lead && <p className={`relative text-neutral-600 ${mini ? "text-[8px]" : "text-lg sm:text-2xl"}`}>{s.lead}</p>}
+        {s.link && (
+          <a className={`relative inline-flex items-center font-grotesk font-bold text-white ${mini ? "mt-1 gap-1 rounded-full bg-[var(--flow-ink)] px-2 py-0.5 text-[8px]" : "mt-1 gap-2 rounded-full bg-[var(--flow-ink)] px-5 py-2.5 text-lg sm:text-2xl"}`}>
+            <Link2 size={mini ? 9 : 24} strokeWidth={2.5} className="text-[var(--flow-lime)]" />{s.link}
+          </a>
+        )}
+        {s.qr && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={s.qr} alt="QR flow.nsys.site" className={`relative border-[1.5px] border-[var(--flow-ink)] bg-white object-contain ${mini ? "mt-1 h-10 w-10 rounded p-0.5" : "mt-2 h-36 w-36 rounded-lg p-2 sm:h-40 sm:w-40"}`} />
+        )}
         {s.footer && (
           s.bg
             ? <div className={`relative inline-block rounded-full bg-[var(--flow-ink)] font-semibold text-white ${mini ? "mt-1 px-1.5 py-0.5 text-[6px]" : "mt-3 px-4 py-1.5 text-xs sm:text-sm"}`}>{s.footer}</div>
