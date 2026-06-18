@@ -980,6 +980,17 @@ function PlanPanel({ plan, stale, onRegenerate, onBack, onApply, flexCount, impo
               ]} />
           </div>
 
+          <div className="flow-rise" style={{ animationDelay: "120ms" }}>
+            <ScoreCard controlScore={cur.controlScore} freeTimeMin={cur.freeTimeMin} tip={plan.tip}
+              schedule={cur.schedule} riskPoints={cur.riskPoints}
+              planLabel={variant === "B" ? "แผนเครียดน้อยสุด" : "แผนเร็วสุด"}
+              altPlan={{
+                label: variant === "B" ? "แผนเร็วสุด" : "แผนเครียดน้อยสุด",
+                score: plan.plans[variant === "B" ? "A" : "B"].controlScore,
+                onSwitch: () => setVariant((v) => (v === "B" ? "A" : "B")),
+              }} />
+          </div>
+
           {flexCount > 0 && (
             <button onClick={() => onToggleImportant(!importantOnly)}
               className={`flow-press flex items-center justify-between rounded-xl border-[1.5px] px-3 py-2.5 text-sm ${importantOnly ? "border-[var(--flow-lime)] bg-[#fbffe9]" : "border-neutral-200"}`}>
@@ -991,16 +1002,6 @@ function PlanPanel({ plan, stale, onRegenerate, onBack, onApply, flexCount, impo
           )}
 
           <Timeline items={cur.schedule} riskPoints={cur.riskPoints} />
-          <div className="flow-rise" style={{ animationDelay: "240ms" }}>
-            <ScoreCard controlScore={cur.controlScore} freeTimeMin={cur.freeTimeMin} tip={plan.tip}
-              schedule={cur.schedule} riskPoints={cur.riskPoints}
-              planLabel={variant === "B" ? "แผนเครียดน้อยสุด" : "แผนเร็วสุด"}
-              altPlan={{
-                label: variant === "B" ? "แผนเร็วสุด" : "แผนเครียดน้อยสุด",
-                score: plan.plans[variant === "B" ? "A" : "B"].controlScore,
-                onSwitch: () => setVariant((v) => (v === "B" ? "A" : "B")),
-              }} />
-          </div>
           <p className="flow-fade text-xs leading-relaxed text-neutral-600" style={{ animationDelay: "320ms" }}>{plan.summary}</p>
 
           {/* sticky apply bar — always reachable without scrolling to the bottom */}
