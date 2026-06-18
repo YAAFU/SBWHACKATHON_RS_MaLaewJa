@@ -1,6 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-export const MODEL = "claude-opus-4-8";
+// Fast/cheap for light structured work (parse text→tasks, day tags).
+export const MODEL_FAST = "claude-haiku-4-5";
+// Higher quality for the headline planning (day schedule, smart-slot).
+export const MODEL_SMART = "claude-sonnet-4-6";
 
 export function client() {
   const key = process.env.ANTHROPIC_API_KEY;

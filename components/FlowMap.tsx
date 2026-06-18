@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { ScheduleItem } from "@/lib/types";
@@ -137,8 +138,9 @@ export function FlowMap({ items, coords }: { items: ScheduleItem[]; coords?: Rec
       {/* step-through controls */}
       <div className="flex items-center gap-2">
         <button onClick={overview} className={`flow-press rounded-full border-[1.5px] border-[var(--flow-ink)] px-3 py-1.5 text-xs font-semibold ${focus < 0 ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>ภาพรวม</button>
-        <button onClick={next} className="flow-press flex-1 rounded-full bg-[var(--flow-ink)] py-1.5 text-center text-xs font-semibold text-white">
-          {focus < 0 ? "เริ่มดูทีละจุด" : focus + 1 >= stops.length ? "กลับภาพรวม" : "จุดถัดไป"} <span className="font-grotesk text-[var(--flow-lime)]">→</span>
+        <button onClick={next} className="flow-press flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--flow-ink)] py-1.5 text-center text-xs font-semibold text-white">
+          {focus < 0 ? "เริ่มดูทีละจุด" : focus + 1 >= stops.length ? "กลับภาพรวม" : "จุดถัดไป"}
+          {focus + 1 >= stops.length ? <RotateCcw size={13} className="text-[var(--flow-lime)]" /> : <ArrowRight size={14} className="text-[var(--flow-lime)]" />}
         </button>
       </div>
 

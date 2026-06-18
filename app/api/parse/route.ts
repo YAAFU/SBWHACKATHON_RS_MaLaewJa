@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { client, MODEL, extractJson } from "@/lib/claude";
+import { client, MODEL_FAST, extractJson } from "@/lib/claude";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   if (text.length < 3) return NextResponse.json({ error: "empty" }, { status: 400 });
   try {
     const msg = await client().messages.create({
-      model: MODEL,
+      model: MODEL_FAST,
       max_tokens: 4000,
       system: SYSTEM,
       output_config: { format: { type: "json_schema", schema: TASKS_SCHEMA } },

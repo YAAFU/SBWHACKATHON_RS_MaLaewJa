@@ -8,13 +8,19 @@ export const TaskSchema = z.object({
   place: z.string(),
   lat: z.number().optional(),
   lng: z.number().optional(),
-  durationMin: z.number(),
+  durationMin: z.number().optional(), // undefined = let AI estimate
   fixedTime: z.string().optional(),   // "HH:MM"
   deadline: z.string().optional(),    // "HH:MM"
+  lockTime: z.boolean().optional(),   // anchor: keep fixedTime exactly, AI must not move it
   priority: PrioritySchema,
   needsReview: z.boolean().optional(), // true when AI text-parse was unsure
   note: z.string().optional(),         // what's unclear (for review)
+  done: z.boolean().optional(),        // checked off in the todolist
+  aiAdded: z.boolean().optional(),     // task inserted by the AI planner (travel/meal/etc)
 });
+
+// how a task gets checked off: manually, auto when its time passes, auto on arrival, or both
+export type AutoMode = "manual" | "time" | "location" | "both";
 
 export const ScheduleItemSchema = z.object({
   taskId: z.string(),
@@ -23,6 +29,7 @@ export const ScheduleItemSchema = z.object({
   start: z.string(),                  // "HH:MM"
   end: z.string(),
   travelFromPrevMin: z.number(),
+  aiAdded: z.boolean().optional(),    // true when the planner inserted this step (travel/meal/etc)
 });
 
 export const RiskPointSchema = z.object({ time: z.string(), reason: z.string() });

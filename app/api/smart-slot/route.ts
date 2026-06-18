@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { client, MODEL } from "@/lib/claude";
+import { client, MODEL_SMART } from "@/lib/claude";
 import { SlotSuggestionSchema } from "@/lib/types";
 import { FALLBACK_SLOTS } from "@/lib/fixtures";
 import { z } from "zod";
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
 resultingControlScore = คะแนนคุมเวลา 0-100 (จำนวนเต็ม เช่น 88) ไม่ใช่ 0-1`;
   try {
     const msg = await client().messages.create({
-      model: MODEL,
+      model: MODEL_SMART,
       max_tokens: 3000,
       system,
       output_config: { format: { type: "json_schema", schema: SLOTS_SCHEMA } },

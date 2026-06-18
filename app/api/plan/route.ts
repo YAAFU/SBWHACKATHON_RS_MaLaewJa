@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { client, MODEL, extractJson } from "@/lib/claude";
+import { client, MODEL_SMART, extractJson } from "@/lib/claude";
 import { PlanResultSchema, TaskSchema, type Task } from "@/lib/types";
 import { FALLBACK_PLAN } from "@/lib/fixtures";
 import { controlBreakdown, freeTimeMin } from "@/lib/score";
@@ -8,23 +8,34 @@ import { z } from "zod";
 
 export const runtime = "nodejs";
 
-const SYSTEM = `คุณคือ Flow ผู้ช่วยวางแผนวันสำหรับคนทำงานในกรุงเทพฯ
+const SYSTEM = `คุณคือ Flow ผู้ช่วยวางแผนวันสำหรับคนในประเทศไทย
 หลักคิด: ช่วยให้ผู้ใช้ "รู้สึกคุมเวลาได้" เพื่อลดความเครียด (อ้างอิงงานวิจัยว่าความรู้สึกควบคุมลดความเครียดได้มากกว่าผลงานที่เพิ่มขึ้น)
-รับ list งาน (ชื่อ สถานที่ ระยะเวลา เวลาตายตัว/เดดไลน์ ความสำคัญ) แล้วจัดตาราง 1 วัน
-ต้องคำนวณเวลาเดินทางระหว่างสถานที่ในกรุงเทพแบบสมจริง (รถติด เผื่อ buffer) และเรียงงานตามเวลาตายตัว/เดดไลน์
+
+รับ list งาน แล้วจัดตาราง 1 วัน โดยแต่ละงานมีฟิลด์:
+- title, place (อาจเป็นต่างจังหวัด), priority (high/normal/flex)
+- fixedTime: ถ้ามี = ผู้ใช้อยากเริ่มประมาณเวลานี้; ถ้าไม่มี = คุณหาเวลาที่เหมาะให้เอง
+- lockTime: ถ้า true = ห้ามเลื่อนเวลานี้เด็ดขาด (anchor)
+- durationMin: ถ้ามี = ใช้เวลาเท่านี้; ถ้าไม่มี = ประเมินเองตามชนิดงานให้สมจริง (เช่น ตื่นนอน/เตรียมตัว ~30-45น, ประชุม ~60น, กินข้าว ~45น, รับน้อง/กิจกรรม ~60น)
+
+กฎการจัดเวลา:
+1. งานที่ lockTime=true หรือ priority=high ที่มี fixedTime → เป็น anchor ตรึงเวลาไว้ ห้ามเลื่อน
+2. งานที่ priority=flex หรือไม่มี fixedTime → เลื่อน/ยืดได้ จัดให้สอดคล้องกับ anchor
+3. คำนวณเวลาเดินทางจริงระหว่างสถานที่ (ในเมืองเผื่อรถติด; ข้ามจังหวัดใช้เวลาจริงเป็นชั่วโมง เช่น กรุงเทพ-มุกดาหาร ขับ ~9-10 ชม.) ใส่เป็น travelFromPrevMin ของงานถัดไป
+4. ถ้าตารางเป็นไปไม่ได้จริง (เช่น เวลาเดินทางไกลกว่าที่มี) อย่าฝืนจัดให้ดูทัน— ให้สะท้อนความจริงใน riskPoints และเตือนใน summary/tip (เช่น ต้องออกก่อนหน้า/ค้างคืน/นั่งเครื่องบิน)
+
+การเติมงาน (สำคัญ): ถ้าจำเป็นต้องมีงานที่ผู้ใช้ไม่ได้ใส่เพื่อให้แผนสมจริง ให้ "เพิ่ม" เป็น schedule item ได้ โดยตั้ง aiAdded=true และ taskId="" — เติม "เฉพาะที่จำเป็นจริง ๆ" เช่น ช่วงเดินทางไกลที่ควรเป็นงานของตัวเอง, เตรียมตัว/เดินทางไปสนามบิน, มื้ออาหารถ้าตารางยาวข้ามมื้อ. ห้ามเติมพร่ำเพรื่อ. งานของผู้ใช้ตั้ง aiAdded=false และคง taskId เดิม
+
 สร้าง 2 แผน:
-- A = เร็วสุด (กระชับ ทำเสร็จไว เว้น buffer น้อย) → controlScore ต่ำกว่า, riskScore สูงกว่า, จุดเสี่ยงมักมากกว่า
-- B = เครียดน้อยสุด (เว้น buffer มากขึ้น เลี่ยงช่วงแน่น) → controlScore สูงกว่า, riskScore ต่ำกว่า, จุดเสี่ยงน้อยกว่า
-แต่ละแผนมี controlScore (0-100 ความรู้สึกคุมได้) freeTimeMin riskScore (0-100) และ riskPoints ของตัวเอง - B ต้อง controlScore สูงกว่า A เสมอ (สะท้อนว่าผ่อนคลายกว่า)
-summary + tip เป็นภาพรวมเปรียบเทียบ 2 แผน ภาษาไทยเป็นกันเอง
-ใน summary/tip ห้ามเรียก "แผน A" หรือ "แผน B" - ให้เรียก "แผนเร็วสุด" และ "แผนเครียดน้อยสุด" เท่านั้น
-ถ้ามีช่องว่างยาวระหว่างงาน ให้บอกใน tip ว่าพักได้ช่วงไหน (ระบุเวลา)
-ตอบกลับเป็น JSON เท่านั้น ตาม schema ที่กำหนด ห้ามมีข้อความอื่นนอก JSON`;
+- A = เร็วสุด (กระชับ buffer น้อย) → controlScore ต่ำกว่า, riskScore สูงกว่า
+- B = เครียดน้อยสุด (buffer มากขึ้น) → controlScore สูงกว่า, riskScore ต่ำกว่า; B ต้อง controlScore สูงกว่า A เสมอ
+แต่ละแผนมี controlScore (0-100) freeTimeMin riskScore (0-100) riskPoints ของตัวเอง
+summary + tip ภาษาไทยเป็นกันเอง เปรียบเทียบ 2 แผน; เรียก "แผนเร็วสุด"/"แผนเครียดน้อยสุด" เท่านั้น (ห้ามเรียก A/B)
+ตอบกลับเป็น JSON ตาม schema เท่านั้น ห้ามมีข้อความอื่นนอก JSON`;
 
 function userPrompt(tasks: Task[], travelBlock: string) {
-  return `งานวันนี้ (JSON): ${JSON.stringify(tasks)}
+  return `งานวันนี้ (JSON; fixedTime/durationMin ที่เป็น null คือยังไม่ระบุ ให้คุณจัด/ประเมินเอง): ${JSON.stringify(tasks)}
 ${travelBlock}
-จัดตารางทั้ง 2 แผน (A=เร็วสุด, B=เครียดน้อยสุด) พร้อมจุดเสี่ยง คะแนนคุมเวลา สรุป และทิป`;
+จัดตารางทั้ง 2 แผน (A=เร็วสุด, B=เครียดน้อยสุด): ประเมิน duration ที่ขาด, ตรึง anchor, เลื่อนงานที่ยืดได้, เติมงานที่จำเป็น (aiAdded=true) และเตือนถ้าตารางไม่สมจริง พร้อมจุดเสี่ยง คะแนนคุมเวลา สรุป และทิป`;
 }
 
 // Build a real driving-time matrix (minutes, OSRM + Bangkok traffic factor)
@@ -53,8 +64,9 @@ const SCHED = {
     start: { type: "string" },
     end: { type: "string" },
     travelFromPrevMin: { type: "number" },
+    aiAdded: { type: "boolean" },
   },
-  required: ["taskId", "title", "placeLabel", "start", "end", "travelFromPrevMin"],
+  required: ["taskId", "title", "placeLabel", "start", "end", "travelFromPrevMin", "aiAdded"],
 };
 const RISK = {
   type: "array",
@@ -100,7 +112,7 @@ export async function POST(req: NextRequest) {
   try {
     const travelBlock = await travelMatrix(tasks.data);
     const msg = await client().messages.create({
-      model: MODEL,
+      model: MODEL_SMART,
       max_tokens: 8000,
       system: SYSTEM,
       // structured outputs: guaranteed-valid JSON matching PLAN_SCHEMA

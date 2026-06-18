@@ -1,7 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-// Editorial markdown renderer — Mono Editorial CI.
+// Editorial markdown renderer - Mono Editorial CI.
 // Thai stays MiSans (body default); latin/number/code → Space Grotesk via .font-grotesk.
 export function Markdown({ children }: { children: string }) {
   return (
