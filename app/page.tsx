@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Plus, RefreshCw, ChevronLeft, ChevronRight, HelpCircle, Sparkles, Trash2, SlidersHorizontal, Map as MapIcon, Check, MessageCircle, Send } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Plus, RefreshCw, ChevronLeft, ChevronRight, HelpCircle, Sparkles, Trash2, SlidersHorizontal, Map as MapIcon, Check, MessageCircle, Send, Loader2, Pencil } from "lucide-react";
 import type { Task, PlanResult, PlanVariant, AutoMode } from "@/lib/types";
 import { FALLBACK_PLAN } from "@/lib/fixtures";
 import { EXAMPLE_SETS } from "@/lib/examples";
+import { DEMO_PLANS } from "@/lib/demoPlans";
 import { resolvePlace, estimateTravelMin } from "@/lib/places";
 import { TaskInput } from "@/components/TaskInput";
 import { TaskList } from "@/components/TaskList";
@@ -22,6 +23,9 @@ import { Modal } from "@/components/ui/modal";
 const sigOf = (ts: Task[]) =>
   ts.map((t) => `${t.id}|${t.title}|${t.place}|${t.fixedTime ?? t.deadline ?? ""}|${t.durationMin}|${t.priority}`).join(";");
 const tagSig = (ts: Task[]) => ts.map((t) => `${t.id}${t.title}${t.priority}`).join("|");
+// id-independent signature → detect an unmodified demo example set
+const exSig = (ts: Task[]) => ts.map((t) => `${t.title}|${t.place}|${t.fixedTime ?? ""}|${t.durationMin ?? ""}|${t.priority}`).join(";");
+const matchExample = (ts: Task[]) => { const s = exSig(ts); return EXAMPLE_SETS.find((e) => exSig(e.tasks) === s)?.id ?? null; };
 
 type View = "agenda" | "day" | "plan" | "map" | "month";
 
@@ -38,6 +42,21 @@ const fmtMin = (t: number) => `${pad(Math.floor((t % 1440) / 60))}:${pad(t % 60)
 const PRIO_RANK: Record<Task["priority"], number> = { high: 0, normal: 1, flex: 2 };
 const endOf = (start: string, durMin: number) => fmtMin(toMin(start) + (Number.isFinite(durMin) ? durMin : 0));
 const hashDate = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 100; };
+// deterministic mock activities for past demo days (so reviewing a green/red day shows real-looking tasks)
+const MOCK_POOL: Omit<Task, "id" | "done">[] = [
+  { title: "ทำงานออฟฟิศ", place: "สยาม", fixedTime: "10:00", durationMin: 180, priority: "high" },
+  { title: "ประชุมทีม", place: "อโศก", fixedTime: "13:30", durationMin: 60, priority: "normal" },
+  { title: "ออกกำลังกาย", place: "ลาดพร้าว", fixedTime: "18:00", durationMin: 60, priority: "flex" },
+  { title: "กินข้าวกับเพื่อน", place: "ทองหล่อ", fixedTime: "19:30", durationMin: 90, priority: "normal" },
+  { title: "อ่านหนังสือ", place: "บ้าน", fixedTime: "21:00", durationMin: 60, priority: "flex" },
+];
+function mockTasksFor(date: string): Task[] {
+  const h = hashDate(date);
+  if (h < 15) return []; // blank day
+  const done = h < 82;   // matches the calendar coloring (else "miss")
+  const count = 3 + (h % 3); // 3-5 tasks
+  return MOCK_POOL.slice(0, count).map((a, i) => ({ ...a, id: `mock-${date}-${i}`, done: done ? true : i < count - 1 }));
+}
 const STORE_KEY = "flow_tasks_v1";
 
 const AUTO_LABEL: Record<AutoMode, string> = {
@@ -83,8 +102,9 @@ export default function Home() {
   const [slideDir, setSlideDir] = useState(1); // month nav slide direction
   const [revealDate, setRevealDate] = useState<string | null>(null); // swipe-to-delete reveal
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
-  const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const touchX = useRef<number | null>(null);
+  const planAbort = useRef<AbortController | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [plannedSig, setPlannedSig] = useState<string>("");
   const [labelByDay, setLabelByDay] = useState<Record<string, string>>({});
@@ -98,6 +118,10 @@ export default function Home() {
   const [chatMsgs, setChatMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
+  const [mockByDay, setMockByDay] = useState<Record<string, Task[]>>({}); // demo-only past activities (not persisted, not listed)
+  const [tagLoading, setTagLoading] = useState<Record<string, boolean>>({});
+  const [tagEditDate, setTagEditDate] = useState<string | null>(null);
+  const [tagDraft, setTagDraft] = useState("");
 
   // real "today" (set after mount → avoids SSR hydration mismatch)
   useEffect(() => { const d = new Date(); setToday(dateOf(d.getFullYear(), d.getMonth(), d.getDate())); }, []);
@@ -129,7 +153,7 @@ export default function Home() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify({ tasksByDay, selectedDate, labelByDay, scoreByDay, autoTagByDay, autoDefault, autoByDay })); } catch { /* ignore */ }
   }, [tasksByDay, selectedDate, labelByDay, scoreByDay, autoTagByDay, autoDefault, autoByDay]);
 
-  const tasks = tasksByDay[selectedDate] ?? [];
+  const tasks = tasksByDay[selectedDate] ?? mockByDay[selectedDate] ?? [];
   const setTasks = (next: Task[]) => setTasksByDay((m) => ({ ...m, [selectedDate]: next }));
 
   const autoMode: AutoMode = autoByDay[selectedDate] ?? autoDefault;
@@ -192,15 +216,18 @@ export default function Home() {
       else if (today && date < today) out[day] = "miss";
       else out[day] = "pending";
     });
-    // prototype demo: auto-fill PAST days that have no real data with a deterministic mock history
+    // prototype demo: auto-fill ENTIRE PAST MONTHS (not the current month) with a deterministic mock history
     if (today) {
-      const days = new Date(y, m + 1, 0).getDate();
-      for (let d = 1; d <= days; d++) {
-        const date = dateOf(y, m, d);
-        if (date >= today || out[d]) continue; // only empty past days
-        const h = hashDate(date);
-        if (h < 15) continue;                  // ~15% left blank (free day)
-        out[d] = h < 82 ? "done" : "miss";     // mostly done, a few missed
+      const tp = parts(today);
+      const isPastMonth = y < tp.y || (y === tp.y && m < tp.m);
+      if (isPastMonth) {
+        const days = new Date(y, m + 1, 0).getDate();
+        for (let d = 1; d <= days; d++) {
+          if (out[d]) continue;
+          const h = hashDate(dateOf(y, m, d));
+          if (h < 15) continue;              // ~15% left blank (free day)
+          out[d] = h < 82 ? "done" : "miss"; // mostly done, a few missed
+        }
       }
     }
     return out;
@@ -212,13 +239,12 @@ export default function Home() {
   // agenda: today first, then upcoming days that have tasks
   const base = today || selectedDate;
   const agendaDates = (() => {
-    const set = new Set<string>([base]);
-    if (selectedDate >= base) set.add(selectedDate); // keep the picked day visible (forward-looking)
-    Object.keys(tasksByDay).forEach((d) => { if ((tasksByDay[d]?.length ?? 0) > 0 && d >= base) set.add(d); });
+    const set = new Set<string>([base, selectedDate]); // today + whatever day is picked (incl past)
+    Object.keys(tasksByDay).forEach((d) => { if ((tasksByDay[d]?.length ?? 0) > 0) set.add(d); }); // every day with tasks (past for review + future)
     return [...set].sort();
   })();
   // calendar pick on the home page → select + scroll to that day's card (don't enter the flow)
-  function agendaPick(day: number) { const date = dateOf(ym.y, ym.m, day); setSelectedDate(date); setScrollTarget(date); }
+  function agendaPick(day: number) { const date = dateOf(ym.y, ym.m, day); ensureMock(date); setSelectedDate(date); setScrollTarget(date); }
   useEffect(() => {
     if (!scrollTarget) return;
     cardRefs.current[scrollTarget]?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -233,20 +259,21 @@ export default function Home() {
   // lazily ask AI for a day tag (Haiku) when a day on the agenda lacks one
   const inflight = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (view !== "agenda") return;
-    agendaDates.forEach((date) => {
-      const ts = tasksByDay[date] ?? [];
+    const dates = view === "agenda" ? agendaDates : view === "day" ? [selectedDate] : [];
+    dates.forEach((date) => {
+      const ts = tasksByDay[date] ?? mockByDay[date] ?? [];
       if (!ts.length || labelByDay[date]?.trim()) return;
       const sig = tagSig(ts);
       if (autoTagByDay[date]?.sig === sig || inflight.current.has(date)) return;
       inflight.current.add(date);
+      setTagLoading((m) => ({ ...m, [date]: true }));
       fetch("/api/day-tag", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tasks: ts }) })
         .then((r) => r.json())
         .then((d) => { if (d?.tag) setAutoTagByDay((m) => ({ ...m, [date]: { tag: d.tag, sig } })); })
         .catch(() => { /* ignore */ })
-        .finally(() => inflight.current.delete(date));
+        .finally(() => { inflight.current.delete(date); setTagLoading((m) => { const n = { ...m }; delete n[date]; return n; }); });
     });
-  }, [view, tasksByDay, labelByDay]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, tasksByDay, mockByDay, labelByDay, selectedDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const coordsByTask: Record<string, { lat: number; lng: number }> = {};
   tasks.forEach((t) => { if (t.lat != null && t.lng != null) coordsByTask[t.id] = { lat: t.lat, lng: t.lng }; });
@@ -290,12 +317,22 @@ export default function Home() {
     });
   }
 
+  // demo: materialize mock activities when opening a colored PAST-MONTH day (so you can review what was missed)
+  function ensureMock(date: string) {
+    if ((tasksByDay[date]?.length ?? 0) > 0 || mockByDay[date] || !today) return;
+    const tp = parts(today), dp = parts(date);
+    const pastMonth = dp.y < tp.y || (dp.y === tp.y && dp.m < tp.m);
+    if (!pastMonth) return;
+    const mk = mockTasksFor(date);
+    if (mk.length) setMockByDay((m) => ({ ...m, [date]: mk }));
+  }
   function applyDayPlan(date: string) {
     setPlan(planByDay[date] ?? null);
     setPlannedSig(planSigByDay[date] ?? "");
     setPlanLite(null); setImportantOnly(false);
   }
   function openDay(date: string) {
+    ensureMock(date);
     setSelectedDate(date);
     const p = parts(date); setYm({ y: p.y, m: p.m });
     applyDayPlan(date);
@@ -321,6 +358,13 @@ export default function Home() {
   function animateDelete(date: string) { setDeletingDate(date); setTimeout(() => { deleteDay(date); setDeletingDate(null); }, 300); }
   function closePick() { setPickDayMode(false); setPickClosing(true); setTimeout(() => setPickClosing(false), 300); }
   function openAddTo(date: string) { setSelectedDate(date); setEditingId(null); setSheetMode("form"); setSheetOpen(true); }
+  function openTagEdit(date: string) { setTagEditDate(date); setTagDraft(labelByDay[date] ?? autoTagByDay[date]?.tag ?? ""); }
+  function saveTag() {
+    if (!tagEditDate) return;
+    const v = tagDraft.trim();
+    setLabelByDay((m) => { const n = { ...m }; if (v) n[tagEditDate] = v; else delete n[tagEditDate]; return n; });
+    setTagEditDate(null);
+  }
   function openEdit(id: string) { setEditingId(id); setSheetMode("form"); setSheetOpen(true); }
 
   async function planFor(ts: Task[]): Promise<PlanResult> {
@@ -331,17 +375,43 @@ export default function Home() {
       return { ...FALLBACK_PLAN, _fallback: true } as PlanResult;
     }
   }
-  async function generate() {
-    setLoading(true);
-    setPlanLite(null); setImportantOnly(false);
-    const p = await planFor(tasks) as PlanResult & { _fallback?: boolean };
+  function cancelGenerate() { planAbort.current?.abort(); planAbort.current = null; setLoading(false); }
+  function commitPlan(p: PlanResult & { _fallback?: boolean }) {
     setPlan(p);
     setPlanByDay((m) => ({ ...m, [selectedDate]: p }));
     setPlanSigByDay((m) => ({ ...m, [selectedDate]: sigOf(tasks) }));
     if (!p._fallback && p?.plans?.B) setScoreByDay((m) => ({ ...m, [selectedDate]: p.plans.B.controlScore }));
     setPlannedSig(sigOf(tasks));
     setView("plan");
-    setLoading(false);
+  }
+  async function generate() {
+    const controller = new AbortController();
+    planAbort.current = controller;
+    setLoading(true);
+    setPlanLite(null); setImportantOnly(false);
+
+    // demo: unmodified example sets use the pre-baked AI plan (fake ~3s progress, still cancellable)
+    const exId = matchExample(tasks);
+    if (exId && DEMO_PLANS[exId]) {
+      await new Promise((res) => setTimeout(res, 3000));
+      if (controller.signal.aborted) return;
+      commitPlan(DEMO_PLANS[exId] as PlanResult);
+      setLoading(false); planAbort.current = null;
+      return;
+    }
+
+    let p: (PlanResult & { _fallback?: boolean }) | null = null;
+    try {
+      const r = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tasks }), signal: controller.signal });
+      p = await r.json();
+    } catch {
+      if (controller.signal.aborted) { return; } // user cancelled → leave the day view as-is
+      p = { ...FALLBACK_PLAN, _fallback: true } as PlanResult & { _fallback?: boolean };
+    } finally {
+      if (!controller.signal.aborted) { setLoading(false); planAbort.current = null; }
+    }
+    if (controller.signal.aborted || !p) return;
+    commitPlan(p);
   }
   // apply a chosen variant: write the AI schedule (times, durations, inserted tasks) back into the day's tasks
   function applyFlow(v: "A" | "B") {
@@ -410,7 +480,7 @@ export default function Home() {
 
   return (
     <main className={`relative mx-auto flex min-h-screen max-w-[420px] flex-col px-4 pt-5 ${view === "day" ? "pb-28" : "pb-10"}`}>
-      {loading && <PlanningOverlay taskCount={tasks.length} />}
+      <PlanningOverlay open={loading} taskCount={tasks.length} onCancel={cancelGenerate} />
       <header className="flex items-center justify-between">
         <div className="font-grotesk text-[26px] font-bold leading-none tracking-tight">flow<span className="text-[var(--flow-lime)]">_</span></div>
         <div className="flex items-center gap-3">
@@ -440,14 +510,14 @@ export default function Home() {
               <MonthGrid compact pickMode={pickDayMode} year={ym.y} month={ym.m} load={monthLoad} labels={labelsOf(ym.y, ym.m)} status={pickDayMode ? undefined : monthStatus}
                 onPick={pickDayMode ? (day) => { const d = dateOf(ym.y, ym.m, day); setSelectedDate(d); closePick(); setTimeout(() => openDay(d), 300); } : agendaPick}
                 minDate={pickDayMode ? (today || undefined) : undefined}
-                selected={!pickDayMode && sel.m === ym.m && sel.y === ym.y ? sel.d : undefined}
+                selected={sel.m === ym.m && sel.y === ym.y ? sel.d : undefined}
                 today={today && parts(today).m === ym.m && parts(today).y === ym.y ? parts(today).d : undefined} />
             </div>
             {!pickDayMode && (
               <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-neutral-400">
-                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-[4px] bg-[#e7f8ec]" /> เสร็จ</span>
-                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-[4px] bg-[#eaf4fe]" /> มีงานรอ</span>
-                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-[4px] bg-[#fdecec]" /> ไม่สำเร็จ</span>
+                <span className="flex items-center gap-1"><span className="flex h-3.5 w-3.5 items-center justify-center rounded-[4px] bg-[#e7f8ec] text-[8px] font-bold text-emerald-700">✓</span> เสร็จ</span>
+                <span className="flex items-center gap-1"><span className="flex h-3.5 w-3.5 items-center justify-center rounded-[4px] bg-[#eaf4fe] text-[8px] font-bold text-sky-600">•</span> มีงานรอ</span>
+                <span className="flex items-center gap-1"><span className="flex h-3.5 w-3.5 items-center justify-center rounded-[4px] bg-[#fdecec] text-[8px] font-bold text-red-500">✕</span> ไม่สำเร็จ</span>
               </div>
             )}
             <div className={`grid transition-all duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${pickDayMode ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
@@ -460,7 +530,7 @@ export default function Home() {
           <h1 className="font-grotesk text-3xl font-bold leading-none tracking-tight">Your flow<span className="text-[var(--flow-lime)]">_</span>(s)</h1>
           <div className="flex flex-col gap-2.5">
             {agendaDates.map((date) => {
-              const ts = (tasksByDay[date] ?? []).slice().sort((a, b) =>
+              const ts = (tasksByDay[date] ?? mockByDay[date] ?? []).slice().sort((a, b) =>
                 PRIO_RANK[a.priority] - PRIO_RANK[b.priority] || toMin(a.fixedTime ?? a.deadline ?? "23:59") - toMin(b.fixedTime ?? b.deadline ?? "23:59"));
               const isToday = date === today;
               const p = parts(date);
@@ -469,6 +539,8 @@ export default function Home() {
               const show = ts.slice(0, 3);
               const picked = date === selectedDate;
               const revealed = revealDate === date;
+              const isPast = !!today && date < today;
+              const allDone = ts.length > 0 && ts.every((t) => t.done);
               return (
                 <div key={date} className="flow-rise scroll-mt-4">
                 <div className={`relative overflow-hidden rounded-2xl bg-red-500 transition-all duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${deletingDate === date ? "scale-90 opacity-0" : ""}`}>
@@ -477,12 +549,12 @@ export default function Home() {
                     className="absolute inset-y-0 right-0 flex w-24 flex-col items-center justify-center gap-1 bg-red-500 text-xs font-semibold text-white">
                     <Trash2 size={18} /> ลบทั้งวัน
                   </button>
-                  <button ref={(el) => { cardRefs.current[date] = el; }}
-                    onClick={() => (revealed ? setRevealDate(null) : openDay(date))}
+                  <div role="button" tabIndex={0} ref={(el) => { cardRefs.current[date] = el; }}
+                    onClick={() => { if (tagEditDate === date) return; revealed ? setRevealDate(null) : openDay(date); }}
                     onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
                     onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - (touchX.current ?? 0); if (dx < -40) setRevealDate(date); else if (dx > 40) setRevealDate(null); }}
                     style={{ transform: revealed ? "translateX(-6rem)" : "translateX(0)" }}
-                    className={`relative flex w-full gap-3.5 rounded-2xl border-[1.5px] bg-white p-3.5 text-left transition-transform duration-200 ease-[cubic-bezier(.22,1,.36,1)] ${picked ? "border-[var(--flow-ink)] ring-2 ring-[var(--flow-lime)]" : isToday ? "border-[var(--flow-ink)]" : "border-neutral-200"}`}>
+                    className={`relative flex w-full cursor-pointer gap-3.5 rounded-2xl border-[1.5px] bg-white p-3.5 text-left transition-transform duration-200 ease-[cubic-bezier(.22,1,.36,1)] ${picked ? "border-[var(--flow-ink)] ring-2 ring-[var(--flow-lime)]" : isToday ? "border-[var(--flow-ink)]" : "border-neutral-200"}`}>
                   {/* date column (hero) */}
                   <div className="flex w-[58px] shrink-0 flex-col">
                     <span className={`text-[11px] font-semibold uppercase tracking-wide ${isToday ? "text-[var(--flow-ink)]" : "text-neutral-400"}`}>{isToday ? "วันนี้" : dow}</span>
@@ -492,8 +564,21 @@ export default function Home() {
                   {/* content */}
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 truncate text-base font-bold leading-snug">{tag || (ts.length ? "ยังไม่ได้ตั้งชื่อวัน" : "ยังว่าง")}</div>
+                      {tagEditDate === date ? (
+                        <input autoFocus value={tagDraft} maxLength={24} placeholder="ตั้งชื่อวัน" onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => setTagDraft(e.target.value)} onBlur={saveTag}
+                          onKeyDown={(e) => { if (e.key === "Enter") saveTag(); if (e.key === "Escape") setTagEditDate(null); }}
+                          className="min-w-0 flex-1 rounded-md border-[1.5px] border-[var(--flow-ink)] px-2 py-0.5 text-base font-bold outline-none placeholder:font-normal placeholder:text-neutral-300" />
+                      ) : (
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="min-w-0 truncate text-base font-bold leading-snug">{tag || (ts.length ? "ยังไม่ได้ตั้งชื่อวัน" : "ยังว่าง")}</span>
+                          {ts.length > 0 && <span role="button" aria-label="แก้ชื่อวัน" onClick={(e) => { e.stopPropagation(); openTagEdit(date); }} className="shrink-0 text-neutral-300 hover:text-[var(--flow-ink)]"><Pencil size={12} /></span>}
+                        </div>
+                      )}
                       <div className="flex shrink-0 items-center gap-1.5">
+                        {isPast && ts.length > 0 && (allDone
+                          ? <span className="rounded-full bg-[#e7f8ec] px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">✓ เสร็จ</span>
+                          : <span className="rounded-full bg-[#fdecec] px-1.5 py-0.5 text-[10px] font-semibold text-red-500">✕ ไม่สำเร็จ</span>)}
                         <span className="font-grotesk rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-600">{ts.length} งาน</span>
                         {ts.length > 0 && (
                           <span role="button" aria-label="ลบทั้งวัน" onClick={(e) => { e.stopPropagation(); setRevealDate(revealed ? null : date); }}
@@ -523,7 +608,7 @@ export default function Home() {
                       </div>
                     )}
                   </div>
-                  </button>
+                  </div>
                 </div>
                 </div>
               );
@@ -559,6 +644,30 @@ export default function Home() {
               <button onClick={() => setSettingsOpen(true)} aria-label="ตั้งค่าการเช็ค" className="flow-press text-neutral-400 hover:text-[var(--flow-ink)]"><SlidersHorizontal size={17} /></button>
             </div>
           </div>
+
+          {/* editable day title (AI-suggested, user can override) */}
+          {tasks.length > 0 && (
+            <div className="-mt-1">
+              {tagLoading[selectedDate] ? (
+                <span className="flex items-center gap-1.5 text-lg font-bold text-neutral-400"><Loader2 size={16} className="animate-spin" /> AI กำลังตั้งชื่อวัน...</span>
+              ) : tagEditDate === selectedDate ? (
+                <input autoFocus value={tagDraft} maxLength={24} placeholder="ตั้งชื่อวันนี้"
+                  onChange={(e) => setTagDraft(e.target.value)} onBlur={saveTag}
+                  onKeyDown={(e) => { if (e.key === "Enter") saveTag(); if (e.key === "Escape") setTagEditDate(null); }}
+                  className="w-full rounded-lg border-[1.5px] border-[var(--flow-ink)] px-3 py-1.5 text-lg font-bold outline-none placeholder:font-normal placeholder:text-neutral-300" />
+              ) : (
+                <button onClick={() => openTagEdit(selectedDate)} className="flow-press flex items-center gap-2 text-left text-lg font-bold text-[var(--flow-ink)]">
+                  {(labelByDay[selectedDate]?.trim() || autoTagByDay[selectedDate]?.tag) ? (
+                    <>
+                      <span>{labelByDay[selectedDate]?.trim() || autoTagByDay[selectedDate]?.tag}</span>
+                      {!labelByDay[selectedDate]?.trim() && autoTagByDay[selectedDate]?.tag && <span className="rounded-full bg-[#eaf4fe] px-1.5 py-0.5 text-[9px] font-semibold text-sky-600">by AI</span>}
+                      <Pencil size={14} className="text-neutral-400" />
+                    </>
+                  ) : <span className="text-base font-semibold text-neutral-400">+ ตั้งชื่อวัน</span>}
+                </button>
+              )}
+            </div>
+          )}
 
           {chosenVar && planForDay && (
             <div className="flex items-center justify-between rounded-xl bg-neutral-100 px-3 py-2 text-xs">
@@ -864,11 +973,10 @@ function PlanPanel({ plan, stale, onRegenerate, onBack, onApply, flexCount, impo
           {isFallback && <div className="flow-fade text-[10px] text-neutral-400">โหมดสาธิต (offline)</div>}
 
           <div className="flow-rise" data-tour="ab">
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-neutral-400">เลือกสไตล์แผน · แตะสลับ</div>
-            <Segmented value={variant} onChange={setVariant}
+            <Segmented value={variant} onChange={setVariant} size="lg"
               options={[
-                { value: "B", label: <>เครียดน้อยสุด <span className="font-grotesk text-[10px] opacity-70">{plan.plans.B.controlScore}%</span></> },
-                { value: "A", label: <>เร็วสุด <span className="font-grotesk text-[10px] opacity-70">{plan.plans.A.controlScore}%</span></> },
+                { value: "B", label: <>เครียดน้อยสุด <span className="font-grotesk text-xs opacity-70">{plan.plans.B.controlScore}%</span></> },
+                { value: "A", label: <>เร็วสุด <span className="font-grotesk text-xs opacity-70">{plan.plans.A.controlScore}%</span></> },
               ]} />
           </div>
 

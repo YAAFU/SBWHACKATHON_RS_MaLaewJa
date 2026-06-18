@@ -32,7 +32,10 @@ export function Timeline({ items, riskPoints }: { items: ScheduleItem[]; riskPoi
           <div className="grid grid-cols-[46px_1fr] gap-2.5">
             <div className="font-grotesk pt-2.5 text-xs font-semibold">{it.start}</div>
             <div className="mb-2 rounded-xl border-[1.5px] border-[var(--flow-ink)] px-3 py-2.5">
-              <div className="text-sm font-semibold">{it.title}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-semibold">{it.title}</span>
+                {it.aiAdded && <span className="rounded-full bg-[#eaf4fe] px-1.5 py-0.5 text-[9px] font-semibold text-sky-600">เติมโดย AI</span>}
+              </div>
               <div className="mt-0.5 text-[11px] text-neutral-500">{it.placeLabel} · <span className="font-grotesk">{it.start}–{it.end}</span></div>
             </div>
           </div>
