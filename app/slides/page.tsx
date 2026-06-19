@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, LayoutGrid, X, Link2, CalendarCheck, HeartPulse, Timer, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, LayoutGrid, X, Link2, CalendarCheck, HeartPulse, Timer, Palette, Type, TerminalSquare, Rows3, type LucideIcon } from "lucide-react";
 
 function GithubMark({ className }: { className?: string }) {
   return (
@@ -11,7 +11,7 @@ function GithubMark({ className }: { className?: string }) {
 }
 
 type Slide = {
-  kind?: "hero" | "cover" | "end" | "content" | "github";
+  kind?: "hero" | "cover" | "end" | "content" | "github" | "bento";
   kicker?: string;
   title?: React.ReactNode;
   lead?: React.ReactNode;                       // cover/hero only
@@ -143,6 +143,11 @@ const SLIDES: Slide[] = [
     repo: "github.com/nicenathapong/flow",
   },
   {
+    kind: "bento",
+    kicker: "Design = Solution",
+    title: "ทุกดีเทล ออกแบบมาเพื่อ ‘ลดภาระ ไม่เพิ่มภาระ’",
+  },
+  {
     kind: "end",
     title: (
       <>
@@ -162,6 +167,68 @@ const SLIDES: Slide[] = [
 function SlideView({ s, n, mini }: { s: Slide; n: number; mini?: boolean }) {
   const cover = s.kind === "cover" || s.kind === "end";
   const hero = s.kind === "hero";
+
+  // ── bento: design = solution rationale ──
+  if (s.kind === "bento") {
+    const cellBase = `flex min-h-0 flex-col border-[1.5px] border-[var(--flow-ink)] ${mini ? "gap-1 rounded-md p-2" : "gap-2.5 rounded-2xl p-4 sm:p-6"}`;
+    const probCls = mini ? "text-[5px] leading-tight text-[var(--flow-muted)]" : "text-[11px] leading-snug text-[var(--flow-muted)] sm:text-[15px]";
+    const solCls = mini ? "text-[5px] font-semibold leading-tight" : "text-xs font-semibold leading-snug sm:text-lg";
+    const Tag = ({ icon: I, children }: { icon: LucideIcon; children: React.ReactNode }) => (
+      <span className={`flex items-center font-bold uppercase tracking-widest text-neutral-400 ${mini ? "gap-0.5 text-[5px]" : "gap-1.5 text-[10px] sm:text-xs"}`}>
+        <I size={mini ? 6 : 16} strokeWidth={2.4} /> {children}
+      </span>
+    );
+    return (
+      <div className={`relative flex h-full w-full flex-col overflow-hidden ${mini ? "gap-1.5 p-3" : "gap-3 p-7 sm:gap-4 sm:p-11"}`}>
+        <div className={mini ? "" : "space-y-1.5"}>
+          {s.kicker && <div className={`inline-block bg-[var(--flow-lime)] font-bold text-[var(--flow-ink)] ${mini ? "px-1.5 py-0.5 text-[7px]" : "px-2 py-1 text-sm sm:text-lg"}`}>{s.kicker}</div>}
+          <h2 className={`font-bold leading-[1.04] tracking-tight ${mini ? "text-[12px]" : "text-2xl sm:text-4xl"}`}>{s.title}</h2>
+        </div>
+        <div className={`grid min-h-0 flex-1 grid-cols-3 grid-rows-2 ${mini ? "gap-1" : "gap-3 sm:gap-4"}`}>
+          {/* color: tall left */}
+          <div className={`${cellBase} row-span-2`}>
+            <Tag icon={Palette}>สี · Color</Tag>
+            <div className={`flex min-h-0 flex-1 ${mini ? "gap-1" : "gap-2"}`}>
+              <span className={`flex-1 self-stretch border-[1.5px] border-[var(--flow-ink)] bg-white ${mini ? "rounded-sm" : "rounded-lg"}`} />
+              <span className={`flex-1 self-stretch bg-[var(--flow-ink)] ${mini ? "rounded-sm" : "rounded-lg"}`} />
+              <span className={`flex-1 self-stretch bg-[var(--flow-lime)] ${mini ? "rounded-sm" : "rounded-lg"}`} />
+            </div>
+            <div className={`font-grotesk text-neutral-400 ${mini ? "text-[4px]" : "text-[9px] sm:text-xs"}`}>paper · #111111 · #D6FF3F</div>
+            <p className={probCls}>ปัญหา: หน้าจอรก ตัวเลือกเยอะ = เครียดเพิ่ม</p>
+            <p className={solCls}>ขาว-ดำ สงบเหมือนกระดาษ, lime สีเดียวนำสายตาไป “สิ่งที่ต้องทำตอนนี้”</p>
+          </div>
+          {/* logo: wide top right */}
+          <div className={`${cellBase} col-span-2`}>
+            <Tag icon={TerminalSquare}>โลโก้ · Logo</Tag>
+            <div className="flex min-h-0 flex-1 items-center gap-5">
+              <span className={`font-grotesk font-bold leading-none tracking-tight ${mini ? "text-xl" : "text-5xl sm:text-7xl"}`}>flow<span className="text-[#9CC400]">_</span></span>
+              <p className={`${solCls} flex-1`}><span className="font-grotesk font-bold text-[#9CC400]">_</span> คือ cursor “แค่พิมพ์งาน AI จัด flow ให้” เริ่มง่าย · ตัวเล็ก = ไม่กดดัน</p>
+            </div>
+            <p className={probCls}>ปัญหา: เวลามาคุมเรา เริ่มยาก ฝืน</p>
+          </div>
+          {/* font */}
+          <div className={cellBase}>
+            <Tag icon={Type}>ฟอนต์ · Type</Tag>
+            <div className={`flex min-h-0 flex-1 items-center gap-2 ${mini ? "text-base" : "text-3xl sm:text-5xl"}`}>
+              <span className="font-bold">ก ข</span>
+              <span className="font-grotesk font-bold">09:30</span>
+            </div>
+            <p className={solCls}>ไทยอ่านสบาย · เวลา/ตัวเลขคม “เหลือบตาก็รู้”</p>
+          </div>
+          {/* card/line */}
+          <div className={`${cellBase} justify-between`}>
+            <Tag icon={Rows3}>การ์ด · Layout</Tag>
+            <div className={`flex w-full items-center gap-1.5 border-[1.5px] border-[var(--flow-ink)] ${mini ? "rounded-sm p-1" : "rounded-lg p-2 sm:p-2.5"}`}>
+              <span className={`shrink-0 bg-[var(--flow-lime)] ${mini ? "h-2 w-0.5" : "h-5 w-1 sm:h-6"}`} />
+              <span className={`bg-neutral-200 ${mini ? "h-1 flex-1 rounded-full" : "h-2 flex-1 rounded-full"}`} />
+            </div>
+            <p className={solCls}>1 การ์ด = 1 เรื่อง เส้นคมแบ่งชัด รู้สึกคุมได้</p>
+          </div>
+        </div>
+        <div className={`shrink-0 text-center font-semibold text-[var(--flow-muted)] ${mini ? "text-[5px]" : "text-xs sm:text-base"}`}>Mono Editorial · ดีไซน์ที่ทำให้รู้สึกคุมวันได้ ก่อนเมืองจะคุมเรา</div>
+      </div>
+    );
+  }
 
   // ── github: headline + repo screenshot + QR/CTA ──
   if (s.kind === "github") {

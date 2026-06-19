@@ -94,6 +94,7 @@ export default function Home() {
   const [slotOpen, setSlotOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<"form" | "ai">("form");
+  const [kbInset, setKbInset] = useState(0); // on-screen keyboard height (iOS), keeps bottom sheets above the keyboard
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickDayMode, setPickDayMode] = useState(false);
   const [pickClosing, setPickClosing] = useState(false);
@@ -127,6 +128,18 @@ export default function Home() {
   useEffect(() => { const d = new Date(); setToday(dateOf(d.getFullYear(), d.getMonth(), d.getDate())); }, []);
   // scroll the calendar (top) into view when entering pick-a-day mode
   useEffect(() => { if (pickDayMode) window.scrollTo({ top: 0, behavior: "smooth" }); }, [pickDayMode]);
+
+  // track on-screen keyboard height via visualViewport (iOS Safari ignores interactiveWidget),
+  // so bottom sheets can lift above the keyboard instead of being covered by it.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onChange = () => setKbInset(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    vv.addEventListener("resize", onChange);
+    vv.addEventListener("scroll", onChange);
+    onChange();
+    return () => { vv.removeEventListener("resize", onChange); vv.removeEventListener("scroll", onChange); };
+  }, []);
   // backdrop fade: enter on next frame, exit when pickDayMode clears
   useEffect(() => {
     if (pickDayMode) { const r = requestAnimationFrame(() => setPickEnter(true)); return () => cancelAnimationFrame(r); }
@@ -797,7 +810,7 @@ export default function Home() {
 
       {/* add/edit sheet */}
       <Sheet open={sheetOpen} onOpenChange={(o) => { setSheetOpen(o); if (!o) setEditingId(null); }}>
-        <SheetContent side="bottom" className="mx-auto max-w-[420px] rounded-t-3xl border-[var(--flow-ink)] bg-white p-0 text-[var(--flow-ink)]">
+        <SheetContent side="bottom" style={{ bottom: kbInset }} className="mx-auto max-w-[420px] rounded-t-3xl border-[var(--flow-ink)] bg-white p-0 text-[var(--flow-ink)] transition-[bottom] duration-200 ease-out">
           <SheetHeader className="pb-1">
             <SheetTitle className="text-lg font-bold">{editingId ? "แก้ไขงาน" : `งานใหม่ · ${fmtHeader(selectedDate)}`}</SheetTitle>
             <SheetDescription className="sr-only">กรอกชื่องาน แล้วเปิดที่ไหน เมื่อไหร่ ความสำคัญ ตามต้องการ</SheetDescription>
@@ -824,7 +837,7 @@ export default function Home() {
 
       {/* follow-up chat: AI asks questions and revises the tasks */}
       <Sheet open={chatOpen} onOpenChange={setChatOpen}>
-        <SheetContent side="bottom" className="mx-auto flex h-[80vh] max-w-[420px] flex-col rounded-t-3xl border-[var(--flow-ink)] bg-white p-0 text-[var(--flow-ink)]">
+        <SheetContent side="bottom" style={{ bottom: kbInset }} className="mx-auto flex h-[80vh] max-w-[420px] flex-col rounded-t-3xl border-[var(--flow-ink)] bg-white p-0 text-[var(--flow-ink)] transition-[bottom] duration-200 ease-out">
           <SheetHeader className="border-b border-neutral-100 pb-3">
             <SheetTitle className="flex items-center gap-1.5 text-lg font-bold"><MessageCircle size={18} /> คุยกับ AI ปรับ flow</SheetTitle>
             <SheetDescription className="text-xs text-neutral-500">บอกบริบทเพิ่ม (ไปยังไง มีรถไหม ค้างคืนมั้ย) ให้ AI ปรับ/เติมงานให้</SheetDescription>
