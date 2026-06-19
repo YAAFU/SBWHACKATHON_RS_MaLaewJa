@@ -95,6 +95,7 @@ export default function Home() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<"form" | "ai">("form");
   const [kbInset, setKbInset] = useState(0); // on-screen keyboard height (iOS), keeps bottom sheets above the keyboard
+  const [mapFocus, setMapFocus] = useState(-1); // route step-through index shared between map + step list (-1 = overview)
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickDayMode, setPickDayMode] = useState(false);
   const [pickClosing, setPickClosing] = useState(false);
@@ -128,6 +129,7 @@ export default function Home() {
   useEffect(() => { const d = new Date(); setToday(dateOf(d.getFullYear(), d.getMonth(), d.getDate())); }, []);
   // scroll the calendar (top) into view when entering pick-a-day mode
   useEffect(() => { if (pickDayMode) window.scrollTo({ top: 0, behavior: "smooth" }); }, [pickDayMode]);
+  useEffect(() => { setMapFocus(-1); }, [view]); // reset route step-through when leaving/entering the map
 
   // track on-screen keyboard height via visualViewport (iOS Safari ignores interactiveWidget),
   // so bottom sheets can lift above the keyboard instead of being covered by it.
@@ -739,8 +741,8 @@ export default function Home() {
           {activeSchedule.length > 0 ? (
             <>
               {!chosenVar && <div className="text-[11px] text-neutral-400">เรียงตามเวลาในงาน · กด “จัด flow” ให้ AI ปรับ buffer/ลำดับให้ดีขึ้น</div>}
-              <FlowMap items={activeSchedule} coords={coordsByTask} />
-              <RouteSteps schedule={activeSchedule} />
+              <FlowMap items={activeSchedule} coords={coordsByTask} focus={mapFocus} onFocus={setMapFocus} />
+              <RouteSteps schedule={activeSchedule} focus={mapFocus} />
               {mapsUrl(activeSchedule) && (
                 <a href={mapsUrl(activeSchedule)!} target="_blank" rel="noopener noreferrer"
                   className="flow-press flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--flow-ink)] py-3.5 text-center text-sm font-semibold text-white">
@@ -810,7 +812,7 @@ export default function Home() {
 
       {/* add/edit sheet */}
       <Sheet open={sheetOpen} onOpenChange={(o) => { setSheetOpen(o); if (!o) setEditingId(null); }}>
-        <SheetContent side="bottom" style={{ bottom: kbInset }} className="mx-auto max-w-[420px] rounded-t-3xl border-[var(--flow-ink)] bg-white p-0 text-[var(--flow-ink)] transition-[bottom] duration-200 ease-out">
+        <SheetContent side="bottom" style={{ paddingBottom: kbInset }} className="mx-auto max-w-[420px] rounded-t-3xl border-[var(--flow-ink)] bg-white p-0 text-[var(--flow-ink)] transition-[padding] duration-200 ease-out">
           <SheetHeader className="pb-1">
             <SheetTitle className="text-lg font-bold">{editingId ? "แก้ไขงาน" : `งานใหม่ · ${fmtHeader(selectedDate)}`}</SheetTitle>
             <SheetDescription className="sr-only">กรอกชื่องาน แล้วเปิดที่ไหน เมื่อไหร่ ความสำคัญ ตามต้องการ</SheetDescription>
@@ -837,7 +839,7 @@ export default function Home() {
 
       {/* follow-up chat: AI asks questions and revises the tasks */}
       <Sheet open={chatOpen} onOpenChange={setChatOpen}>
-        <SheetContent side="bottom" style={{ bottom: kbInset }} className="mx-auto flex h-[80vh] max-w-[420px] flex-col rounded-t-3xl border-[var(--flow-ink)] bg-white p-0 text-[var(--flow-ink)] transition-[bottom] duration-200 ease-out">
+        <SheetContent side="bottom" style={{ paddingBottom: kbInset }} className="mx-auto flex h-[80vh] max-w-[420px] flex-col rounded-t-3xl border-[var(--flow-ink)] bg-white p-0 text-[var(--flow-ink)] transition-[padding] duration-200 ease-out">
           <SheetHeader className="border-b border-neutral-100 pb-3">
             <SheetTitle className="flex items-center gap-1.5 text-lg font-bold"><MessageCircle size={18} /> คุยกับ AI ปรับ flow</SheetTitle>
             <SheetDescription className="text-xs text-neutral-500">บอกบริบทเพิ่ม (ไปยังไง มีรถไหม ค้างคืนมั้ย) ให้ AI ปรับ/เติมงานให้</SheetDescription>
@@ -941,18 +943,25 @@ function BackBar({ title, onBack }: { title: ReactNode; onBack: () => void }) {
 }
 
 // per-step route: depart / travel / arrive / dwell - computed from the schedule
-function RouteSteps({ schedule }: { schedule: { taskId: string; title: string; placeLabel: string; start: string; end: string; travelFromPrevMin: number }[] }) {
+function RouteSteps({ schedule, focus = -1 }: { schedule: { taskId: string; title: string; placeLabel: string; start: string; end: string; travelFromPrevMin: number }[]; focus?: number }) {
+  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  useEffect(() => {
+    if (focus < 0) return;
+    itemRefs.current[focus]?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focus]);
   return (
     <ol className="flex flex-col gap-0">
-      {schedule.map((it, i) => (
-        <li key={it.taskId + i}>
+      {schedule.map((it, i) => {
+        const active = i === focus;
+        return (
+        <li key={it.taskId + i} ref={(el) => { itemRefs.current[i] = el; }}>
           {i > 0 && it.travelFromPrevMin > 0 && (
             <div className="flex items-center gap-1.5 py-1 pl-3.5 text-[11px] text-neutral-500">
               <span className="inline-block h-4 w-0.5 bg-[repeating-linear-gradient(#ccc_0_3px,transparent_3px_6px)]" />
               ออก <span className="font-grotesk">{fmtMin(toMin(it.start) - it.travelFromPrevMin)}</span> · ขับ ~<span className="font-grotesk">{it.travelFromPrevMin}</span> นาที
             </div>
           )}
-          <div className="flex items-start gap-2.5 rounded-xl border-[1.5px] border-[var(--flow-ink)] px-3 py-2.5">
+          <div className={`flex items-start gap-2.5 rounded-xl border-[1.5px] px-3 py-2.5 transition-colors ${active ? "border-[var(--flow-ink)] bg-[#fbffe9] ring-2 ring-[var(--flow-lime)]" : "border-[var(--flow-ink)]"}`}>
             <span className="font-grotesk mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--flow-ink)] text-xs font-bold text-[var(--flow-lime)]">{i + 1}</span>
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">{it.title}</div>
@@ -961,7 +970,8 @@ function RouteSteps({ schedule }: { schedule: { taskId: string; title: string; p
             </div>
           </div>
         </li>
-      ))}
+        );
+      })}
     </ol>
   );
 }

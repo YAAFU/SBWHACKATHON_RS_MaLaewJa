@@ -14,11 +14,13 @@ type Leg = { durationMin: number; distanceKm: number };
 // names already geocoded this session (null = Nominatim couldn't find it either)
 const geoCache = new Map<string, { lat: number; lng: number } | null>();
 
-export function FlowMap({ items, coords }: { items: ScheduleItem[]; coords?: Record<string, { lat: number; lng: number }> }) {
+export function FlowMap({ items, coords, focus: focusProp, onFocus }: { items: ScheduleItem[]; coords?: Record<string, { lat: number; lng: number }>; focus?: number; onFocus?: React.Dispatch<React.SetStateAction<number>> }) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [failed, setFailed] = useState(false);
-  const [focus, setFocus] = useState(-1); // -1 = overview, else stop index
+  const [focusState, setFocusState] = useState(-1); // -1 = overview, else stop index
+  const focus = focusProp ?? focusState;
+  const setFocus = onFocus ?? setFocusState;
   const [legs, setLegs] = useState<Leg[]>([]);
   const [, setGeoVersion] = useState(0); // bump to re-render when geoCache gains entries
 
@@ -135,6 +137,8 @@ export function FlowMap({ items, coords }: { items: ScheduleItem[]; coords?: Rec
     <div className="flex flex-col gap-2">
       <div ref={ref} className="h-[300px] w-full overflow-hidden rounded-2xl border-[1.5px] border-[var(--flow-ink)]" />
 
+      {/* controls + current-stop status: sticky so the active step stays visible while the list scrolls */}
+      <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2 bg-white/95 px-1 pb-1 pt-1 backdrop-blur">
       {/* step-through controls */}
       <div className="flex items-center gap-2">
         <button onClick={overview} className={`flow-press rounded-full border-[1.5px] border-[var(--flow-ink)] px-3 py-1.5 text-xs font-semibold ${focus < 0 ? "bg-[var(--flow-ink)] text-[var(--flow-lime)]" : ""}`}>ภาพรวม</button>
@@ -146,7 +150,7 @@ export function FlowMap({ items, coords }: { items: ScheduleItem[]; coords?: Rec
 
       {/* current stop detail */}
       {cur ? (
-        <div className="rounded-xl border-[1.5px] border-[var(--flow-ink)] p-3">
+        <div className="rounded-xl border-[1.5px] border-[var(--flow-ink)] bg-[#fbffe9] p-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold">จุดที่ <span className="font-grotesk">{focus + 1}</span> · {cur.label}</span>
             <span className="font-grotesk text-xs text-neutral-500">{cur.start}–{cur.end}</span>
@@ -167,6 +171,7 @@ export function FlowMap({ items, coords }: { items: ScheduleItem[]; coords?: Rec
           {located.length < stops.length && <> · <span className="text-amber-600"><span className="font-grotesk">{stops.length - located.length}</span> จุดยังไม่มีพิกัดบนแผนที่</span></>}
         </div>
       )}
+      </div>
     </div>
   );
 }

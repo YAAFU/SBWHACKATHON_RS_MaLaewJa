@@ -20,10 +20,12 @@ type Slide = {
   kwPhotos?: string[];                          // optional concept photo per keyword card (object-cover)
   phoneBg?: boolean;                            // faint full-bleed 3D iphone mockup behind content
   kwIcons?: LucideIcon[];                       // optional icon per keyword card
+  dense?: boolean;                              // smaller, left-aligned keyword cards for long text (appendix)
+  studies?: { source: React.ReactNode; type: React.ReactNode; finding: React.ReactNode; detail: React.ReactNode }[];
   steps?: { n: string; label: string }[];       // numbered flow
   quote?: { text: React.ReactNode; refs?: React.ReactNode[] };
   bars?: { label: string; arrow: string; stat: string; chart: string }[];
-  stats?: { value: React.ReactNode; label: string }[];
+  stats?: { value: React.ReactNode; label: string; source?: React.ReactNode }[];
   bg?: string;                                  // full-bleed background photo
   shot?: string;                                // github repo screenshot
   qr?: string;                                  // qr code image
@@ -161,6 +163,57 @@ const SLIDES: Slide[] = [
     ),
     footer: "ยินดีตอบคำถาม",
     bg: "https://cdn.nsys.site/a608cd.png",
+  },
+
+  // ── appendix: backup data for Q&A ──
+  {
+    kind: "cover",
+    kicker: "Appendix",
+    title: "ภาคผนวก",
+    lead: "ข้อมูล & งานวิจัยอ้างอิง สำหรับตอบคำถาม",
+  },
+  {
+    kicker: "ภาคผนวก · ปัญหา",
+    title: "ปัญหาจริง มีตัวเลขรองรับ",
+    stats: [
+      { value: <>10<span className="text-[var(--flow-lime)]"> ล้าน</span></>, label: "คนไทยมีปัญหาสุขภาพจิต สูงกว่าค่าเฉลี่ยโลก", source: "กรมสุขภาพจิต" },
+      { value: <>7<span className="text-[var(--flow-lime)]">/10</span></>, label: "วัยทำงานกำลัง ‘หมดไฟ’ (burnout)", source: <>Thairath · <G>2567</G></> },
+      { value: <>15.4<span className="text-[var(--flow-lime)]">%</span></>, label: "เครียดสูง (จาก 8.5 แสนคน)", source: <>กรมสุขภาพจิต <G>2567</G></> },
+      { value: <>110<span className="text-[var(--flow-lime)]"> ชม.</span></>, label: "เวลาที่กรุงเทพเสียกับรถติด/ปี", source: <>TomTom <G>2024</G></> },
+    ],
+  },
+  {
+    kicker: "ภาคผนวก · งานวิจัย",
+    title: "ทำไม Flow ถึงช่วยได้",
+    studies: [
+      {
+        source: <G>Macan · 1994</G>,
+        type: "Process Model",
+        finding: <>คุมเวลา <span className="bg-[var(--flow-lime)] px-1.5">ลดเครียด</span></>,
+        detail: <>“การรู้สึกคุมเวลา” (perceived control) เป็นตัวกลางสำคัญ → ลดเครียด เพิ่มความพอใจ ไม่ใช่จำนวนงานที่เสร็จ</>,
+      },
+      {
+        source: <G>Häfner & Stock · 2010</G>,
+        type: <>RCT · n=<G>71</G></>,
+        finding: <><span className="bg-[var(--flow-lime)] px-1.5">เครียด ↓</span> งานเท่าเดิม</>,
+        detail: <>เทรน time management → คุมเวลาได้มากขึ้น + ลดความเครียดจริง แต่ performance ไม่เปลี่ยน → ตรงกับ thesis เรา</>,
+      },
+    ],
+  },
+  {
+    kicker: "ภาคผนวก · แหล่งอ้างอิง",
+    title: "References",
+    dense: true,
+    keywords: [
+      <>กรมสุขภาพจิต · รายงานสุขภาพจิตคนไทย <G>2567</G></>,
+      <>Thairath · คนไทยเครียดสะสม วัยทำงานหมดไฟ <G>7/10</G></>,
+      <><G>TomTom Traffic Index 2024</G> · Bangkok</>,
+      <><G>Macan, T. H. (1994)</G> · Time Management: Test of a Process Model</>,
+      <><G>Häfner & Stock (2010)</G> · Time Mgmt Training & Perceived Control</>,
+      <>สสส. / Hfocus · สุขภาพจิตคนวัยทำงาน</>,
+      <><G>MentalHealthCtr</G> · Time Management for Mental Well-being</>,
+      <>Chula Digital Repository · วิทยานิพนธ์ (etd)</>,
+    ],
   },
 ];
 
@@ -361,7 +414,7 @@ function SlideView({ s, n, mini }: { s: Slide; n: number; mini?: boolean }) {
   }
 
   // ── content: title-dominant + visual cards ──
-  const kwCols = s.keywords && s.keywords.length <= 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2";
+  const kwCols = s.dense ? "grid-cols-1 sm:grid-cols-2" : s.keywords && s.keywords.length <= 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2";
 
   // ── content with screenshots: title left, phone screens in a row right ──
   if (s.kwImgs && s.keywords) {
@@ -391,14 +444,30 @@ function SlideView({ s, n, mini }: { s: Slide; n: number; mini?: boolean }) {
   }
 
   return (
-    <div className={`relative flex h-full w-full flex-col justify-center overflow-hidden ${mini ? "gap-1 p-4" : "gap-5 p-10 sm:p-16"}`}>
+    <div className={`relative flex h-full w-full flex-col justify-center overflow-hidden ${mini ? "gap-1 p-4" : s.dense ? "gap-3 p-8 sm:p-10" : "gap-5 p-10 sm:p-16"}`}>
       {s.kicker && (
         <div className={`relative inline-block self-start bg-[var(--flow-lime)] font-bold text-[var(--flow-ink)] ${mini ? "px-1.5 py-0.5 text-[7px]" : "px-2 py-1 text-sm sm:text-lg"}`}>{s.kicker}</div>
       )}
       <div className="relative">
-        <h2 className={`font-bold leading-[1.04] tracking-tight ${mini ? "text-[14px]" : "text-4xl sm:text-6xl"}`}>{s.title}</h2>
+        <h2 className={`font-bold leading-[1.04] tracking-tight ${mini ? "text-[14px]" : s.dense ? "text-2xl sm:text-4xl" : "text-4xl sm:text-6xl"}`}>{s.title}</h2>
         <div className={`mt-3 bg-[var(--flow-lime)] ${mini ? "h-0.5 w-6" : "h-2 w-24"}`} />
       </div>
+
+      {/* study cards: source · big finding · detail */}
+      {s.studies && (
+        <div className={`grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-2 ${mini ? "mt-1 gap-1" : "mt-3 gap-4 sm:gap-6"}`}>
+          {s.studies.map((st, i) => (
+            <div key={i} className={`flex flex-col border-[1.5px] border-[var(--flow-ink)] ${mini ? "gap-1 rounded-md p-2" : "gap-3 rounded-2xl p-5 sm:gap-4 sm:p-7"}`}>
+              <div className={`flex flex-wrap items-center ${mini ? "gap-1" : "gap-2"}`}>
+                <span className={`rounded-full bg-[var(--flow-ink)] font-semibold text-white ${mini ? "px-1.5 py-0.5 text-[6px]" : "px-3 py-1 text-xs sm:text-base"}`}>{st.source}</span>
+                <span className={`rounded-full border-[1.5px] border-[var(--flow-ink)] font-semibold ${mini ? "px-1.5 py-0.5 text-[6px]" : "px-3 py-1 text-xs sm:text-base"}`}>{st.type}</span>
+              </div>
+              <div className={`font-bold leading-tight ${mini ? "text-sm" : "text-2xl sm:text-4xl"}`}>{st.finding}</div>
+              <p className={`text-[var(--flow-muted)] ${mini ? "mt-auto text-[6px] leading-tight" : "mt-auto text-sm leading-snug sm:text-lg"}`}>{st.detail}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* keyword cards */}
       {s.keywords && (
@@ -412,6 +481,12 @@ function SlideView({ s, n, mini }: { s: Slide; n: number; mini?: boolean }) {
                 </span>
                 <span className={`font-bold leading-tight ${mini ? "text-[8px]" : "text-base sm:text-2xl"}`}>{k}</span>
               </div>
+            );
+            if (s.dense) return (
+            <div key={i} className={`flex items-start gap-2 border-[1.5px] border-[var(--flow-ink)] ${mini ? "p-1.5" : "p-2.5 sm:p-3.5"}`}>
+              <span className={`mt-0.5 shrink-0 bg-[var(--flow-lime)] ${mini ? "h-2.5 w-1" : "h-4 w-1.5"}`} />
+              <span className={`font-semibold leading-snug ${mini ? "text-[6px]" : "text-[10px] sm:text-[13px]"}`}>{k}</span>
+            </div>
             );
             return (
             <div key={i} className={`flex items-center gap-2.5 border-[1.5px] border-[var(--flow-ink)] ${mini ? "p-1.5" : "p-4 sm:p-5"}`}>
@@ -476,9 +551,14 @@ function SlideView({ s, n, mini }: { s: Slide; n: number; mini?: boolean }) {
       {s.stats && (
         <div className={`grid grid-cols-2 ${mini ? "mt-1 gap-1" : "mt-2 gap-3 sm:grid-cols-4 sm:gap-4"}`}>
           {s.stats.map((st, i) => (
-            <div key={i} className={`border-[1.5px] border-[var(--flow-ink)] ${mini ? "p-1.5" : "p-4 sm:p-5"}`}>
+            <div key={i} className={`flex flex-col border-[1.5px] border-[var(--flow-ink)] ${mini ? "p-1.5" : "p-4 sm:p-5"}`}>
               <div className={`font-grotesk font-bold leading-none tracking-tight ${mini ? "text-base" : "text-4xl sm:text-6xl"}`}>{st.value}</div>
               <div className={`text-neutral-600 ${mini ? "mt-0.5 text-[7px] leading-tight" : "mt-2 text-xs sm:text-sm"}`}>{st.label}</div>
+              {st.source && (
+                <div className={`inline-flex items-center self-start rounded-full bg-[var(--flow-ink)] font-semibold text-white ${mini ? "mt-auto px-1 py-0.5 text-[5px]" : "mt-3 px-2.5 py-1 text-[10px] sm:text-xs"}`}>
+                  <span className={mini ? "mr-0.5" : "mr-1 text-[var(--flow-lime)]"}>ที่มา</span>{st.source}
+                </div>
+              )}
             </div>
           ))}
         </div>
