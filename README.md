@@ -5,7 +5,6 @@
 
 **Flow** is a mobile-first web app that combines **task management, time planning, and route planning** into one place. You add the things you need to do; an AI planner arranges them into a realistic day — estimating durations, respecting fixed appointments, inserting the travel/prep steps you forgot, and drawing the route on a map. The goal isn't to make you *do more*; it's to help you **feel in control** of your day, which research links to lower stress.
 
-Built by **Team CAIRO** for the HacKaTech hackathon (PEOPLE Track).
 
 ---
 
